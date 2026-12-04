@@ -28,16 +28,12 @@ function Input.new(parent: Instance, options: InputOptions, ctx: any, layoutOrde
 
 	local card = Utility.Create("Frame", {
 		Name = "Input_" .. (opts.Title or "Input"),
-		Size = UDim2.new(1, 0, 0, 46),
+		Size = UDim2.new(1, 0, 0, 42),
+		BackgroundTransparency = 1,
 		LayoutOrder = layoutOrder,
-		ThemeBind = {
-			BackgroundColor3 = "InsetBackground",
-		},
 		Parent = parent,
 	})
-	Utility.Corner(card, 9)
-	Utility.Stroke(card, "InsetBorder", 1)
-	Utility.Padding(card, 0, 8, 0, 13)
+	Utility.Padding(card, 0, 0, 0, 2)
 
 	-- Left label + optional (?) badge
 	local leftGroup = Utility.Create("Frame", {
@@ -95,7 +91,7 @@ function Input.new(parent: Instance, options: InputOptions, ctx: any, layoutOrde
 		Name = "InputBox",
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, 0, 0.5, 0),
-		Size = UDim2.new(0.56, 0, 0, 30),
+		Size = UDim2.new(0.58, 0, 0, 34),
 		ClipsDescendants = true,
 		ThemeBind = {
 			BackgroundColor3 = "InputBackground",

@@ -6,7 +6,7 @@ local Window = luxyX:CreateWindow({
 	Title = "luxyX",
 	Badge = "Anime Adventures",
 	Subtitle = "v2.0 Noir",
-	Size = UDim2.fromOffset(880, 610),
+	Size = UDim2.fromOffset(920, 620),
 	Theme = "Noir",
 	ToggleKey = Enum.KeyCode.RightControl,
 	ShowSearch = true,
@@ -185,7 +185,7 @@ local JoinIdInput = PartyActions:AddInput({
 
 PartyActions:AddButton({
 	Title = "Join Party",
-	Variant = "Secondary",
+	Variant = "Primary",
 	Callback = function()
 		local targetId = JoinIdInput:GetValue()
 		if targetId == "" then

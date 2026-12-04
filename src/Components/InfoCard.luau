@@ -36,12 +36,13 @@ function InfoCard.new(parent: Instance, options: InfoCardOptions, ctx: any, layo
 	Utility.Corner(card, 9)
 	Utility.Stroke(card, "InsetBorder", 1)
 
-	-- Subtle vertical accent bar on the left edge
+	-- Optional left accent bar (shown only when an explicit AccentColor is provided)
 	local accentBar = Utility.Create("Frame", {
 		Name = "AccentBar",
-		Position = UDim2.fromOffset(8, 10),
-		Size = UDim2.new(0, 2, 1, -20),
-		BackgroundColor3 = opts.AccentColor or Theme.Current.CardBorderHover,
+		Position = UDim2.fromOffset(7, 10),
+		Size = UDim2.new(0, 3, 1, -20),
+		BackgroundColor3 = opts.AccentColor or Theme.Current.Accent,
+		Visible = opts.AccentColor ~= nil,
 		Parent = card,
 	})
 	Utility.Pill(accentBar)
@@ -53,7 +54,7 @@ function InfoCard.new(parent: Instance, options: InfoCardOptions, ctx: any, layo
 		BackgroundTransparency = 1,
 		Parent = card,
 	})
-	Utility.Padding(body, 11, 13, 12, 18)
+	local bodyPad = Utility.Padding(body, 11, 13, 12, if opts.AccentColor then 18 else 13)
 
 	if opts.MinHeight then
 		Utility.Create("UISizeConstraint", {
@@ -100,6 +101,7 @@ function InfoCard.new(parent: Instance, options: InfoCardOptions, ctx: any, layo
 	local self = setmetatable({
 		_frame = card,
 		_accentBar = accentBar,
+		_bodyPad = bodyPad,
 		_titleLabel = titleLabel,
 		_contentLabel = contentLabel,
 		_customTitleColor = opts.TitleColor,
@@ -113,9 +115,6 @@ function InfoCard.new(parent: Instance, options: InfoCardOptions, ctx: any, layo
 		end
 		if self._customContentColor == nil then
 			contentLabel.TextColor3 = palette.TextSecondary
-		end
-		if self._customAccentColor == nil then
-			accentBar.BackgroundColor3 = palette.CardBorderHover
 		end
 	end))
 
@@ -142,7 +141,11 @@ end
 
 function InfoCard:SetAccentColor(color: Color3?)
 	self._customAccentColor = color
-	self._accentBar.BackgroundColor3 = color or Theme.Current.CardBorderHover
+	self._accentBar.Visible = color ~= nil
+	self._bodyPad.PaddingLeft = UDim.new(0, if color ~= nil then 18 else 13)
+	if color then
+		self._accentBar.BackgroundColor3 = color
+	end
 end
 
 return InfoCard

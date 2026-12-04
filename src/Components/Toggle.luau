@@ -29,7 +29,7 @@ function Toggle.new(parent: Instance, options: ToggleOptions, ctx: any, layoutOr
 
 	local card = Utility.Create("TextButton", {
 		Name = "Toggle_" .. (opts.Title or "Toggle"),
-		Size = UDim2.new(1, 0, 0, if hasDesc then 56 else 44),
+		Size = UDim2.new(1, 0, 0, if hasDesc then 54 else 42),
 		Text = "",
 		LayoutOrder = layoutOrder,
 		ThemeBind = {
@@ -38,13 +38,13 @@ function Toggle.new(parent: Instance, options: ToggleOptions, ctx: any, layoutOr
 		Parent = parent,
 	})
 	Utility.Corner(card, 9)
-	local cardStroke = Utility.Stroke(card, "InsetBorder", 1)
-	Utility.Padding(card, 0, 12, 0, 13)
+	local cardStroke = Utility.Stroke(card, "InsetBorder", 1, 0.45)
+	Utility.Padding(card, 0, 10, 0, 11)
 
 	-- Left Text Stack
 	local leftWrap = Utility.Create("Frame", {
 		Name = "LeftWrap",
-		Size = UDim2.new(1, -56, 1, 0),
+		Size = UDim2.new(1, -50, 1, 0),
 		BackgroundTransparency = 1,
 		Parent = card,
 	})
@@ -77,7 +77,7 @@ function Toggle.new(parent: Instance, options: ToggleOptions, ctx: any, layoutOr
 		AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundTransparency = 1,
 		Text = opts.Title or "Toggle",
-		TextSize = 13,
+		TextSize = 12,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		FontFace = Theme.Fonts.Medium,
@@ -89,13 +89,13 @@ function Toggle.new(parent: Instance, options: ToggleOptions, ctx: any, layoutOr
 	})
 
 	local titleConstraint = Utility.Create("UISizeConstraint", {
-		MaxSize = Vector2.new(240, 18),
+		MaxSize = Vector2.new(260, 18),
 		Parent = titleLabel,
 	})
 
 	local hasTip = opts.Tooltip ~= nil and opts.Tooltip ~= ""
 	local function updateTitleMax()
-		local avail = titleRow.AbsoluteSize.X - (if hasTip then 24 else 4)
+		local avail = titleRow.AbsoluteSize.X - (if hasTip then 22 else 2)
 		if avail > 40 then
 			titleConstraint.MaxSize = Vector2.new(avail, 18)
 		end
@@ -159,12 +159,12 @@ function Toggle.new(parent: Instance, options: ToggleOptions, ctx: any, layoutOr
 
 	ctx.Maid:GiveTask(card.MouseEnter:Connect(function()
 		Utility.Tween(card, { BackgroundColor3 = Theme.Current.InsetHover }, Utility.TweenFast)
-		Utility.Tween(cardStroke, { Color = Theme.Current.CardBorderHover }, Utility.TweenFast)
+		Utility.Tween(cardStroke, { Color = Theme.Current.CardBorderHover, Transparency = 0 }, Utility.TweenFast)
 	end))
 
 	ctx.Maid:GiveTask(card.MouseLeave:Connect(function()
 		Utility.Tween(card, { BackgroundColor3 = Theme.Current.InsetBackground }, Utility.TweenFast)
-		Utility.Tween(cardStroke, { Color = Theme.Current.InsetBorder }, Utility.TweenFast)
+		Utility.Tween(cardStroke, { Color = Theme.Current.InsetBorder, Transparency = 0.45 }, Utility.TweenFast)
 	end))
 
 	ctx.Maid:GiveTask(card.MouseButton1Click:Connect(function()

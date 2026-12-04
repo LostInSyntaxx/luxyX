@@ -3150,12 +3150,13 @@ __modules["Components/InfoCard"] = function()
 		Utility.Corner(card, 9)
 		Utility.Stroke(card, "InsetBorder", 1)
 
-		-- Subtle vertical accent bar on the left edge
+		-- Optional left accent bar (shown only when an explicit AccentColor is provided)
 		local accentBar = Utility.Create("Frame", {
 			Name = "AccentBar",
-			Position = UDim2.fromOffset(8, 10),
-			Size = UDim2.new(0, 2, 1, -20),
-			BackgroundColor3 = opts.AccentColor or Theme.Current.CardBorderHover,
+			Position = UDim2.fromOffset(7, 10),
+			Size = UDim2.new(0, 3, 1, -20),
+			BackgroundColor3 = opts.AccentColor or Theme.Current.Accent,
+			Visible = opts.AccentColor ~= nil,
 			Parent = card,
 		})
 		Utility.Pill(accentBar)
@@ -3167,7 +3168,7 @@ __modules["Components/InfoCard"] = function()
 			BackgroundTransparency = 1,
 			Parent = card,
 		})
-		Utility.Padding(body, 11, 13, 12, 18)
+		local bodyPad = Utility.Padding(body, 11, 13, 12, if opts.AccentColor then 18 else 13)
 
 		if opts.MinHeight then
 			Utility.Create("UISizeConstraint", {
@@ -3214,6 +3215,7 @@ __modules["Components/InfoCard"] = function()
 		local self = setmetatable({
 			_frame = card,
 			_accentBar = accentBar,
+			_bodyPad = bodyPad,
 			_titleLabel = titleLabel,
 			_contentLabel = contentLabel,
 			_customTitleColor = opts.TitleColor,
@@ -3227,9 +3229,6 @@ __modules["Components/InfoCard"] = function()
 			end
 			if self._customContentColor == nil then
 				contentLabel.TextColor3 = palette.TextSecondary
-			end
-			if self._customAccentColor == nil then
-				accentBar.BackgroundColor3 = palette.CardBorderHover
 			end
 		end))
 
@@ -3256,7 +3255,11 @@ __modules["Components/InfoCard"] = function()
 
 	function InfoCard:SetAccentColor(color: Color3?)
 		self._customAccentColor = color
-		self._accentBar.BackgroundColor3 = color or Theme.Current.CardBorderHover
+		self._accentBar.Visible = color ~= nil
+		self._bodyPad.PaddingLeft = UDim.new(0, if color ~= nil then 18 else 13)
+		if color then
+			self._accentBar.BackgroundColor3 = color
+		end
 	end
 
 	return InfoCard
@@ -3294,16 +3297,12 @@ __modules["Components/Input"] = function()
 
 		local card = Utility.Create("Frame", {
 			Name = "Input_" .. (opts.Title or "Input"),
-			Size = UDim2.new(1, 0, 0, 46),
+			Size = UDim2.new(1, 0, 0, 42),
+			BackgroundTransparency = 1,
 			LayoutOrder = layoutOrder,
-			ThemeBind = {
-				BackgroundColor3 = "InsetBackground",
-			},
 			Parent = parent,
 		})
-		Utility.Corner(card, 9)
-		Utility.Stroke(card, "InsetBorder", 1)
-		Utility.Padding(card, 0, 8, 0, 13)
+		Utility.Padding(card, 0, 0, 0, 2)
 
 		-- Left label + optional (?) badge
 		local leftGroup = Utility.Create("Frame", {
@@ -3361,7 +3360,7 @@ __modules["Components/Input"] = function()
 			Name = "InputBox",
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, 0, 0.5, 0),
-			Size = UDim2.new(0.56, 0, 0, 30),
+			Size = UDim2.new(0.58, 0, 0, 34),
 			ClipsDescendants = true,
 			ThemeBind = {
 				BackgroundColor3 = "InputBackground",
@@ -4261,7 +4260,7 @@ __modules["Components/Toggle"] = function()
 
 		local card = Utility.Create("TextButton", {
 			Name = "Toggle_" .. (opts.Title or "Toggle"),
-			Size = UDim2.new(1, 0, 0, if hasDesc then 56 else 44),
+			Size = UDim2.new(1, 0, 0, if hasDesc then 54 else 42),
 			Text = "",
 			LayoutOrder = layoutOrder,
 			ThemeBind = {
@@ -4270,13 +4269,13 @@ __modules["Components/Toggle"] = function()
 			Parent = parent,
 		})
 		Utility.Corner(card, 9)
-		local cardStroke = Utility.Stroke(card, "InsetBorder", 1)
-		Utility.Padding(card, 0, 12, 0, 13)
+		local cardStroke = Utility.Stroke(card, "InsetBorder", 1, 0.45)
+		Utility.Padding(card, 0, 10, 0, 11)
 
 		-- Left Text Stack
 		local leftWrap = Utility.Create("Frame", {
 			Name = "LeftWrap",
-			Size = UDim2.new(1, -56, 1, 0),
+			Size = UDim2.new(1, -50, 1, 0),
 			BackgroundTransparency = 1,
 			Parent = card,
 		})
@@ -4309,7 +4308,7 @@ __modules["Components/Toggle"] = function()
 			AutomaticSize = Enum.AutomaticSize.X,
 			BackgroundTransparency = 1,
 			Text = opts.Title or "Toggle",
-			TextSize = 13,
+			TextSize = 12,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			FontFace = Theme.Fonts.Medium,
@@ -4321,13 +4320,13 @@ __modules["Components/Toggle"] = function()
 		})
 
 		local titleConstraint = Utility.Create("UISizeConstraint", {
-			MaxSize = Vector2.new(240, 18),
+			MaxSize = Vector2.new(260, 18),
 			Parent = titleLabel,
 		})
 
 		local hasTip = opts.Tooltip ~= nil and opts.Tooltip ~= ""
 		local function updateTitleMax()
-			local avail = titleRow.AbsoluteSize.X - (if hasTip then 24 else 4)
+			local avail = titleRow.AbsoluteSize.X - (if hasTip then 22 else 2)
 			if avail > 40 then
 				titleConstraint.MaxSize = Vector2.new(avail, 18)
 			end
@@ -4391,12 +4390,12 @@ __modules["Components/Toggle"] = function()
 
 		ctx.Maid:GiveTask(card.MouseEnter:Connect(function()
 			Utility.Tween(card, { BackgroundColor3 = Theme.Current.InsetHover }, Utility.TweenFast)
-			Utility.Tween(cardStroke, { Color = Theme.Current.CardBorderHover }, Utility.TweenFast)
+			Utility.Tween(cardStroke, { Color = Theme.Current.CardBorderHover, Transparency = 0 }, Utility.TweenFast)
 		end))
 
 		ctx.Maid:GiveTask(card.MouseLeave:Connect(function()
 			Utility.Tween(card, { BackgroundColor3 = Theme.Current.InsetBackground }, Utility.TweenFast)
-			Utility.Tween(cardStroke, { Color = Theme.Current.InsetBorder }, Utility.TweenFast)
+			Utility.Tween(cardStroke, { Color = Theme.Current.InsetBorder, Transparency = 0.45 }, Utility.TweenFast)
 		end))
 
 		ctx.Maid:GiveTask(card.MouseButton1Click:Connect(function()
@@ -4970,7 +4969,7 @@ __modules["Layout/Tab"] = function()
 		-- Sidebar Navigation Row Button
 		local button = Utility.Create("TextButton", {
 			Name = "Tab_" .. title,
-			Size = UDim2.new(1, 0, 0, 34),
+			Size = UDim2.new(1, 0, 0, 30),
 			BackgroundTransparency = 1,
 			Text = "",
 			ClipsDescendants = true,
@@ -5083,12 +5082,12 @@ __modules["Layout/Tab"] = function()
 			},
 			Parent = contentParent,
 		})
-		Utility.Padding(page, 20, 22, 26, 22)
+		Utility.Padding(page, 16, 20, 22, 20)
 
 		Utility.Create("UIListLayout", {
 			FillDirection = Enum.FillDirection.Vertical,
 			SortOrder = Enum.SortOrder.LayoutOrder,
-			Padding = UDim.new(0, 16),
+			Padding = UDim.new(0, 14),
 			Parent = page,
 		})
 
@@ -5507,8 +5506,8 @@ __modules["Layout/Window"] = function()
 		local tooltipManager = Tooltip.new(screenGui, maid)
 		local notificationManager = Notification.new(screenGui, maid)
 
-		local defaultSize = opts.Size or UDim2.fromOffset(880, 610)
-		local minSize = opts.MinSize or Vector2.new(640, 420)
+		local defaultSize = opts.Size or UDim2.fromOffset(920, 620)
+		local minSize = opts.MinSize or Vector2.new(660, 440)
 		local maxSize = opts.MaxSize or Vector2.new(1460, 960)
 		local sidebarExpandedWidth = opts.SidebarWidth or 216
 		local showSearch = if opts.ShowSearch == nil then true else opts.ShowSearch
@@ -5527,10 +5526,20 @@ __modules["Layout/Window"] = function()
 			Parent = screenGui,
 		})
 		Utility.Corner(mainFrame, 14)
-		Utility.Stroke(mainFrame, "WindowBorder", 1)
+
+		-- Crisp top-layer 360-degree rounded border overlay (prevents any child from overlapping outer stroke)
+		local borderOverlay = Utility.Create("Frame", {
+			Name = "BorderOverlay",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			ZIndex = 50,
+			Parent = mainFrame,
+		})
+		Utility.Corner(borderOverlay, 14)
+		Utility.Stroke(borderOverlay, "WindowBorder", 1)
 
 		-- ========================================================================
-		-- LEFT SIDEBAR RAIL (#0E0E0E)
+		-- LEFT SIDEBAR RAIL (#0E0E0E, rounded left corners + flush straight right edge)
 		-- ========================================================================
 		local sidebar = Utility.Create("Frame", {
 			Name = "Sidebar",
@@ -5542,13 +5551,28 @@ __modules["Layout/Window"] = function()
 			},
 			Parent = mainFrame,
 		})
+		Utility.Corner(sidebar, 14)
+
+		-- Squares off only the inner right edge of the rounded Sidebar so it meets Workspace flush
+		Utility.Create("Frame", {
+			Name = "RightEdgeMask",
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.fromScale(1, 0),
+			Size = UDim2.new(0, 14, 1, 0),
+			ZIndex = 0,
+			ThemeBind = {
+				BackgroundColor3 = "SidebarBackground",
+			},
+			Parent = sidebar,
+		})
 
 		-- Vertical Hairline Separator between Sidebar and Workspace
-		local sidebarDivider = Utility.Create("Frame", {
+		Utility.Create("Frame", {
 			Name = "SidebarDivider",
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.fromScale(1, 0),
 			Size = UDim2.new(0, 1, 1, 0),
+			ZIndex = 3,
 			ThemeBind = {
 				BackgroundColor3 = "Divider",
 			},
@@ -5560,6 +5584,7 @@ __modules["Layout/Window"] = function()
 			Name = "SidebarHeader",
 			Size = UDim2.new(1, -1, 0, TOPBAR_HEIGHT),
 			BackgroundTransparency = 1,
+			ZIndex = 2,
 			Parent = sidebar,
 		})
 		local brandPadding = Utility.Padding(sidebarHeader, 0, 12, 0, 14)
@@ -5659,6 +5684,7 @@ __modules["Layout/Window"] = function()
 			Name = "BrandDivider",
 			Position = UDim2.fromOffset(0, TOPBAR_HEIGHT),
 			Size = UDim2.new(1, -1, 0, 1),
+			ZIndex = 2,
 			ThemeBind = {
 				BackgroundColor3 = "Divider",
 			},
@@ -5667,7 +5693,7 @@ __modules["Layout/Window"] = function()
 
 		-- Live Search Box inside Sidebar
 		local searchTopOffset = TOPBAR_HEIGHT + 1
-		local searchSectionHeight = if showSearch then 48 else 0
+		local searchSectionHeight = if showSearch then 44 else 0
 		local searchContainer: Frame? = nil
 		local searchInput: TextBox? = nil
 
@@ -5677,9 +5703,10 @@ __modules["Layout/Window"] = function()
 				Position = UDim2.fromOffset(0, searchTopOffset),
 				Size = UDim2.new(1, -1, 0, searchSectionHeight),
 				BackgroundTransparency = 1,
+				ZIndex = 2,
 				Parent = sidebar,
 			})
-			Utility.Padding(searchContainer :: Frame, 10, 10, 6, 10)
+			Utility.Padding(searchContainer :: Frame, 8, 10, 4, 10)
 
 			local searchBoxFrame = Utility.Create("Frame", {
 				Name = "SearchBox",
@@ -5764,17 +5791,18 @@ __modules["Layout/Window"] = function()
 			ScrollBarThickness = 2,
 			ScrollBarImageTransparency = 0.4,
 			ElasticBehavior = Enum.ElasticBehavior.WhenScrollable,
+			ZIndex = 2,
 			ThemeBind = {
 				ScrollBarImageColor3 = "ScrollBar",
 			},
 			Parent = sidebar,
 		})
-		Utility.Padding(navScroll, 6, 10, 12, 10)
+		Utility.Padding(navScroll, 4, 10, 10, 10)
 
 		Utility.Create("UIListLayout", {
 			FillDirection = Enum.FillDirection.Vertical,
 			SortOrder = Enum.SortOrder.LayoutOrder,
-			Padding = UDim.new(0, 3),
+			Padding = UDim.new(0, 2),
 			Parent = navScroll,
 		})
 
@@ -5784,6 +5812,7 @@ __modules["Layout/Window"] = function()
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.new(0, 0, 1, -FOOTER_HEIGHT),
 			Size = UDim2.new(1, -1, 0, 1),
+			ZIndex = 2,
 			ThemeBind = {
 				BackgroundColor3 = "Divider",
 			},
@@ -5796,9 +5825,10 @@ __modules["Layout/Window"] = function()
 			Position = UDim2.fromScale(0, 1),
 			Size = UDim2.new(1, -1, 0, FOOTER_HEIGHT),
 			BackgroundTransparency = 1,
+			ZIndex = 2,
 			Parent = sidebar,
 		})
-		Utility.Padding(sidebarFooter, 0, 10, 0, 12)
+		Utility.Padding(sidebarFooter, 0, 10, 0, 14)
 
 		local footerLeft = Utility.Create("Frame", {
 			Name = "FooterStatus",
@@ -5809,7 +5839,8 @@ __modules["Layout/Window"] = function()
 		Utility.Create("UIListLayout", {
 			FillDirection = Enum.FillDirection.Horizontal,
 			VerticalAlignment = Enum.VerticalAlignment.Center,
-			Padding = UDim.new(0, 7),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, 8),
 			Parent = footerLeft,
 		})
 
@@ -5884,13 +5915,11 @@ __modules["Layout/Window"] = function()
 			Parent = mainFrame,
 		})
 
-		-- Top Command Header Bar (Height = 56px, Drag Handle)
+		-- Top Command Header Bar (Height = 56px, Transparent so MainFrame's 14px corner is 100% flush!)
 		local topBar = Utility.Create("Frame", {
 			Name = "TopBar",
 			Size = UDim2.new(1, 0, 0, TOPBAR_HEIGHT),
-			ThemeBind = {
-				BackgroundColor3 = "TopBarBackground",
-			},
+			BackgroundTransparency = 1,
 			Parent = workspaceArea,
 		})
 		Utility.Padding(topBar, 0, 14, 0, 22)
@@ -6376,7 +6405,7 @@ __modules["Layout/Window"] = function()
 			self._navOrder += 1
 			local catLbl = Utility.Create("TextLabel", {
 				Name = "Category_" .. options.Category,
-				Size = UDim2.new(1, 0, 0, 22),
+				Size = UDim2.new(1, 0, 0, 18),
 				BackgroundTransparency = 1,
 				Text = string.upper(options.Category),
 				TextSize = 10,
@@ -6390,7 +6419,7 @@ __modules["Layout/Window"] = function()
 				},
 				Parent = self._navScroll,
 			})
-			Utility.Padding(catLbl, 4, 8, 2, 10)
+			Utility.Padding(catLbl, 3, 8, 1, 10)
 			table.insert(self._categoryLabels, catLbl)
 		end
 

@@ -36,7 +36,7 @@ function Tab.new(
 	-- Sidebar Navigation Row Button
 	local button = Utility.Create("TextButton", {
 		Name = "Tab_" .. title,
-		Size = UDim2.new(1, 0, 0, 34),
+		Size = UDim2.new(1, 0, 0, 30),
 		BackgroundTransparency = 1,
 		Text = "",
 		ClipsDescendants = true,
@@ -149,12 +149,12 @@ function Tab.new(
 		},
 		Parent = contentParent,
 	})
-	Utility.Padding(page, 20, 22, 26, 22)
+	Utility.Padding(page, 16, 20, 22, 20)
 
 	Utility.Create("UIListLayout", {
 		FillDirection = Enum.FillDirection.Vertical,
 		SortOrder = Enum.SortOrder.LayoutOrder,
-		Padding = UDim.new(0, 16),
+		Padding = UDim.new(0, 14),
 		Parent = page,
 	})
 

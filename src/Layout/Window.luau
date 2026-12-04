@@ -67,8 +67,8 @@ function Window.new(options: WindowOptions, library: any)
 	local tooltipManager = Tooltip.new(screenGui, maid)
 	local notificationManager = Notification.new(screenGui, maid)
 
-	local defaultSize = opts.Size or UDim2.fromOffset(880, 610)
-	local minSize = opts.MinSize or Vector2.new(640, 420)
+	local defaultSize = opts.Size or UDim2.fromOffset(920, 620)
+	local minSize = opts.MinSize or Vector2.new(660, 440)
 	local maxSize = opts.MaxSize or Vector2.new(1460, 960)
 	local sidebarExpandedWidth = opts.SidebarWidth or 216
 	local showSearch = if opts.ShowSearch == nil then true else opts.ShowSearch
@@ -87,10 +87,20 @@ function Window.new(options: WindowOptions, library: any)
 		Parent = screenGui,
 	})
 	Utility.Corner(mainFrame, 14)
-	Utility.Stroke(mainFrame, "WindowBorder", 1)
+
+	-- Crisp top-layer 360-degree rounded border overlay (prevents any child from overlapping outer stroke)
+	local borderOverlay = Utility.Create("Frame", {
+		Name = "BorderOverlay",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		ZIndex = 50,
+		Parent = mainFrame,
+	})
+	Utility.Corner(borderOverlay, 14)
+	Utility.Stroke(borderOverlay, "WindowBorder", 1)
 
 	-- ========================================================================
-	-- LEFT SIDEBAR RAIL (#0E0E0E)
+	-- LEFT SIDEBAR RAIL (#0E0E0E, rounded left corners + flush straight right edge)
 	-- ========================================================================
 	local sidebar = Utility.Create("Frame", {
 		Name = "Sidebar",
@@ -102,13 +112,28 @@ function Window.new(options: WindowOptions, library: any)
 		},
 		Parent = mainFrame,
 	})
+	Utility.Corner(sidebar, 14)
+
+	-- Squares off only the inner right edge of the rounded Sidebar so it meets Workspace flush
+	Utility.Create("Frame", {
+		Name = "RightEdgeMask",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1, 0),
+		Size = UDim2.new(0, 14, 1, 0),
+		ZIndex = 0,
+		ThemeBind = {
+			BackgroundColor3 = "SidebarBackground",
+		},
+		Parent = sidebar,
+	})
 
 	-- Vertical Hairline Separator between Sidebar and Workspace
-	local sidebarDivider = Utility.Create("Frame", {
+	Utility.Create("Frame", {
 		Name = "SidebarDivider",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
 		Size = UDim2.new(0, 1, 1, 0),
+		ZIndex = 3,
 		ThemeBind = {
 			BackgroundColor3 = "Divider",
 		},
@@ -120,6 +145,7 @@ function Window.new(options: WindowOptions, library: any)
 		Name = "SidebarHeader",
 		Size = UDim2.new(1, -1, 0, TOPBAR_HEIGHT),
 		BackgroundTransparency = 1,
+		ZIndex = 2,
 		Parent = sidebar,
 	})
 	local brandPadding = Utility.Padding(sidebarHeader, 0, 12, 0, 14)
@@ -219,6 +245,7 @@ function Window.new(options: WindowOptions, library: any)
 		Name = "BrandDivider",
 		Position = UDim2.fromOffset(0, TOPBAR_HEIGHT),
 		Size = UDim2.new(1, -1, 0, 1),
+		ZIndex = 2,
 		ThemeBind = {
 			BackgroundColor3 = "Divider",
 		},
@@ -227,7 +254,7 @@ function Window.new(options: WindowOptions, library: any)
 
 	-- Live Search Box inside Sidebar
 	local searchTopOffset = TOPBAR_HEIGHT + 1
-	local searchSectionHeight = if showSearch then 48 else 0
+	local searchSectionHeight = if showSearch then 44 else 0
 	local searchContainer: Frame? = nil
 	local searchInput: TextBox? = nil
 
@@ -237,9 +264,10 @@ function Window.new(options: WindowOptions, library: any)
 			Position = UDim2.fromOffset(0, searchTopOffset),
 			Size = UDim2.new(1, -1, 0, searchSectionHeight),
 			BackgroundTransparency = 1,
+			ZIndex = 2,
 			Parent = sidebar,
 		})
-		Utility.Padding(searchContainer :: Frame, 10, 10, 6, 10)
+		Utility.Padding(searchContainer :: Frame, 8, 10, 4, 10)
 
 		local searchBoxFrame = Utility.Create("Frame", {
 			Name = "SearchBox",
@@ -324,17 +352,18 @@ function Window.new(options: WindowOptions, library: any)
 		ScrollBarThickness = 2,
 		ScrollBarImageTransparency = 0.4,
 		ElasticBehavior = Enum.ElasticBehavior.WhenScrollable,
+		ZIndex = 2,
 		ThemeBind = {
 			ScrollBarImageColor3 = "ScrollBar",
 		},
 		Parent = sidebar,
 	})
-	Utility.Padding(navScroll, 6, 10, 12, 10)
+	Utility.Padding(navScroll, 4, 10, 10, 10)
 
 	Utility.Create("UIListLayout", {
 		FillDirection = Enum.FillDirection.Vertical,
 		SortOrder = Enum.SortOrder.LayoutOrder,
-		Padding = UDim.new(0, 3),
+		Padding = UDim.new(0, 2),
 		Parent = navScroll,
 	})
 
@@ -344,6 +373,7 @@ function Window.new(options: WindowOptions, library: any)
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 0, 1, -FOOTER_HEIGHT),
 		Size = UDim2.new(1, -1, 0, 1),
+		ZIndex = 2,
 		ThemeBind = {
 			BackgroundColor3 = "Divider",
 		},
@@ -356,9 +386,10 @@ function Window.new(options: WindowOptions, library: any)
 		Position = UDim2.fromScale(0, 1),
 		Size = UDim2.new(1, -1, 0, FOOTER_HEIGHT),
 		BackgroundTransparency = 1,
+		ZIndex = 2,
 		Parent = sidebar,
 	})
-	Utility.Padding(sidebarFooter, 0, 10, 0, 12)
+	Utility.Padding(sidebarFooter, 0, 10, 0, 14)
 
 	local footerLeft = Utility.Create("Frame", {
 		Name = "FooterStatus",
@@ -369,7 +400,8 @@ function Window.new(options: WindowOptions, library: any)
 	Utility.Create("UIListLayout", {
 		FillDirection = Enum.FillDirection.Horizontal,
 		VerticalAlignment = Enum.VerticalAlignment.Center,
-		Padding = UDim.new(0, 7),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Padding = UDim.new(0, 8),
 		Parent = footerLeft,
 	})
 
@@ -444,13 +476,11 @@ function Window.new(options: WindowOptions, library: any)
 		Parent = mainFrame,
 	})
 
-	-- Top Command Header Bar (Height = 56px, Drag Handle)
+	-- Top Command Header Bar (Height = 56px, Transparent so MainFrame's 14px corner is 100% flush!)
 	local topBar = Utility.Create("Frame", {
 		Name = "TopBar",
 		Size = UDim2.new(1, 0, 0, TOPBAR_HEIGHT),
-		ThemeBind = {
-			BackgroundColor3 = "TopBarBackground",
-		},
+		BackgroundTransparency = 1,
 		Parent = workspaceArea,
 	})
 	Utility.Padding(topBar, 0, 14, 0, 22)
@@ -936,7 +966,7 @@ function Window:AddTab(options: Tab.TabOptions)
 		self._navOrder += 1
 		local catLbl = Utility.Create("TextLabel", {
 			Name = "Category_" .. options.Category,
-			Size = UDim2.new(1, 0, 0, 22),
+			Size = UDim2.new(1, 0, 0, 18),
 			BackgroundTransparency = 1,
 			Text = string.upper(options.Category),
 			TextSize = 10,
@@ -950,7 +980,7 @@ function Window:AddTab(options: Tab.TabOptions)
 			},
 			Parent = self._navScroll,
 		})
-		Utility.Padding(catLbl, 4, 8, 2, 10)
+		Utility.Padding(catLbl, 3, 8, 1, 10)
 		table.insert(self._categoryLabels, catLbl)
 	end
 
