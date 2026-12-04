@@ -1,0 +1,21 @@
+{
+  "name": "luxyX",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "luxyX": {
+        "$path": "src"
+      }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "PartyDemo": {
+          "$path": "examples/PartyDemo.luau"
+        }
+      }
+    }
+  }
+}
