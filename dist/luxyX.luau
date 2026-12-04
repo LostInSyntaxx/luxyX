@@ -805,9 +805,9 @@ __modules["Core/Theme"] = function()
 			ToggleKnobOn = Color3.fromRGB(10, 10, 10), -- #0A0A0A on white track
 			ToggleKnobOff = Color3.fromRGB(163, 163, 163), -- #A3A3A3 on dark track
 			ToggleKnob = Color3.fromRGB(255, 255, 255),
-			TrafficRed = Color3.fromRGB(239, 68, 68),
-			TrafficYellow = Color3.fromRGB(245, 158, 11),
-			TrafficGreen = Color3.fromRGB(34, 197, 94),
+			TrafficRed = Color3.fromRGB(239, 83, 80),
+			TrafficYellow = Color3.fromRGB(245, 184, 65),
+			TrafficGreen = Color3.fromRGB(52, 211, 105),
 			ChevronBackground = Color3.fromRGB(15, 15, 15), -- #0F0F0F
 			ChevronBorder = Color3.fromRGB(40, 40, 40), -- #282828
 			TooltipBackground = Color3.fromRGB(23, 23, 23), -- #171717
@@ -6012,12 +6012,12 @@ __modules["Layout/Window"] = function()
 			Parent = badgeFrame,
 		})
 
-		-- Right Minimalist Monochrome Window Controls (Minimize, Maximize, Close)
+		-- Right macOS-style Traffic Light Controls (Red = Close, Yellow = Minimize, Green = Maximize)
 		local controlsGroup = Utility.Create("Frame", {
-			Name = "WindowControls",
+			Name = "TrafficLights",
 			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, 0, 0.5, 0),
-			Size = UDim2.fromOffset(96, 28),
+			Position = UDim2.new(1, -2, 0.5, 0),
+			Size = UDim2.fromOffset(64, 24),
 			BackgroundTransparency = 1,
 			Parent = topBar,
 		})
@@ -6026,63 +6026,39 @@ __modules["Layout/Window"] = function()
 			HorizontalAlignment = Enum.HorizontalAlignment.Right,
 			VerticalAlignment = Enum.VerticalAlignment.Center,
 			SortOrder = Enum.SortOrder.LayoutOrder,
-			Padding = UDim.new(0, 6),
+			Padding = UDim.new(0, 8),
 			Parent = controlsGroup,
 		})
 
-		local controlIcons: { Icons.IconHandle } = {}
-		local function createControlButton(name: string, iconName: string, order: number, tipText: string, isDanger: boolean?): TextButton
-			local btn = Utility.Create("TextButton", {
+		local function createTrafficDot(name: string, themeKey: string, order: number, tipText: string): TextButton
+			local dot = Utility.Create("TextButton", {
 				Name = name,
-				Size = UDim2.fromOffset(28, 28),
-				BackgroundTransparency = 1,
+				Size = UDim2.fromOffset(12, 12),
 				Text = "",
 				LayoutOrder = order,
 				ThemeBind = {
-					BackgroundColor3 = "Surface",
+					BackgroundColor3 = themeKey,
 				},
 				Parent = controlsGroup,
 			})
-			Utility.Corner(btn, 7)
-			local stroke = Utility.Stroke(btn, "SurfaceBorder", 1, 1)
+			Utility.Pill(dot)
 
-			local ic = Icons.Create(iconName, 12, Theme.Current.TextSecondary, btn)
-			ic.Container.AnchorPoint = Vector2.new(0.5, 0.5)
-			ic.Container.Position = UDim2.fromScale(0.5, 0.5)
-			table.insert(controlIcons, ic)
-
-			maid:GiveTask(btn.MouseEnter:Connect(function()
-				if isDanger then
-					Utility.Tween(btn, {
-						BackgroundColor3 = Theme.Current.Danger:Lerp(Theme.Current.WindowBackground, 0.8),
-						BackgroundTransparency = 0,
-					}, Utility.TweenFast)
-					Utility.Tween(stroke, { Color = Theme.Current.Danger, Transparency = 0.45 }, Utility.TweenFast)
-					ic:SetColor(Theme.Current.Danger, true)
-				else
-					Utility.Tween(btn, {
-						BackgroundColor3 = Theme.Current.Surface,
-						BackgroundTransparency = 0,
-					}, Utility.TweenFast)
-					Utility.Tween(stroke, { Color = Theme.Current.SurfaceBorder, Transparency = 0 }, Utility.TweenFast)
-					ic:SetColor(Theme.Current.TextPrimary, true)
-				end
-				tooltipManager:Show(btn, tipText)
+			maid:GiveTask(dot.MouseEnter:Connect(function()
+				Utility.Tween(dot, { Size = UDim2.fromOffset(14, 14) }, Utility.TweenFast)
+				tooltipManager:Show(dot, tipText)
 			end))
 
-			maid:GiveTask(btn.MouseLeave:Connect(function()
-				Utility.Tween(btn, { BackgroundTransparency = 1 }, Utility.TweenFast)
-				Utility.Tween(stroke, { Transparency = 1 }, Utility.TweenFast)
-				ic:SetColor(Theme.Current.TextSecondary, true)
-				tooltipManager:Hide(btn)
+			maid:GiveTask(dot.MouseLeave:Connect(function()
+				Utility.Tween(dot, { Size = UDim2.fromOffset(12, 12) }, Utility.TweenFast)
+				tooltipManager:Hide(dot)
 			end))
 
-			return btn
+			return dot
 		end
 
-		local minimizeBtn = createControlButton("Minimize", "minimize", 1, "Minimize", false)
-		local maximizeBtn = createControlButton("Maximize", "maximize", 2, "Maximize", false)
-		local closeBtn = createControlButton("Close", "x", 3, "Close", true)
+		local closeBtn = createTrafficDot("Close", "TrafficRed", 1, "Close")
+		local minimizeBtn = createTrafficDot("Minimize", "TrafficYellow", 2, "Minimize")
+		local maximizeBtn = createTrafficDot("Maximize", "TrafficGreen", 3, "Maximize")
 
 		-- Hairline Divider below TopBar
 		Utility.Create("Frame", {
@@ -6223,9 +6199,6 @@ __modules["Layout/Window"] = function()
 			collapseSidebarIcon:SetColor(palette.TextSecondary, false)
 			if logoIconHandle then
 				logoIconHandle:SetColor(palette.ButtonText, false)
-			end
-			for _, ic in ipairs(controlIcons) do
-				ic:SetColor(palette.TextSecondary, false)
 			end
 		end))
 
