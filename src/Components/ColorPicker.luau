@@ -20,12 +20,12 @@ export type ColorPickerOptions = {
 }
 
 local PRESETS = {
-	Color3.fromRGB(52, 211, 105),
+	Color3.fromRGB(255, 255, 255),
+	Color3.fromRGB(163, 163, 163),
+	Color3.fromRGB(34, 197, 94),
 	Color3.fromRGB(56, 189, 248),
-	Color3.fromRGB(139, 92, 246),
-	Color3.fromRGB(244, 63, 94),
-	Color3.fromRGB(245, 184, 65),
-	Color3.fromRGB(245, 245, 250),
+	Color3.fromRGB(245, 158, 11),
+	Color3.fromRGB(239, 68, 68),
 }
 
 local ColorPicker = {}
@@ -43,12 +43,12 @@ function ColorPicker.new(parent: Instance, options: ColorPickerOptions, ctx: any
 		ClipsDescendants = true,
 		LayoutOrder = layoutOrder,
 		ThemeBind = {
-			BackgroundColor3 = "Surface",
+			BackgroundColor3 = "InsetBackground",
 		},
 		Parent = parent,
 	})
-	Utility.Corner(card, 10)
-	Utility.Stroke(card, "SurfaceBorder", 1)
+	Utility.Corner(card, 9)
+	Utility.Stroke(card, "InsetBorder", 1)
 
 	Utility.Create("UIListLayout", {
 		FillDirection = Enum.FillDirection.Vertical,

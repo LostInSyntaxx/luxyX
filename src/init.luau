@@ -22,7 +22,7 @@ local Icons = require(ROOT.Core.Icons)
 local Window = require(ROOT.Layout.Window)
 
 local luxyX = {}
-luxyX.Version = "1.0.0"
+luxyX.Version = "2.0.0"
 luxyX.Flags = {} :: { [string]: any }
 luxyX.Theme = Theme
 luxyX.Icons = Icons

@@ -1,7 +1,7 @@
 --!strict
 --[[
 	luxyX - Components/Input.luau
-	Inline label + styled TextBox card row (e.g. Join Party ID / Paste a Party ID).
+	v2.0 Recessed #0E0E0E row with deep #0A0A0A input box and crisp #FFFFFF focus ring.
 ]]
 
 local ROOT = script.Parent.Parent
@@ -31,13 +31,13 @@ function Input.new(parent: Instance, options: InputOptions, ctx: any, layoutOrde
 		Size = UDim2.new(1, 0, 0, 46),
 		LayoutOrder = layoutOrder,
 		ThemeBind = {
-			BackgroundColor3 = "Surface",
+			BackgroundColor3 = "InsetBackground",
 		},
 		Parent = parent,
 	})
-	Utility.Corner(card, 10)
-	Utility.Stroke(card, "SurfaceBorder", 1)
-	Utility.Padding(card, 0, 8, 0, 14)
+	Utility.Corner(card, 9)
+	Utility.Stroke(card, "InsetBorder", 1)
+	Utility.Padding(card, 0, 8, 0, 13)
 
 	-- Left label + optional (?) badge
 	local leftGroup = Utility.Create("Frame", {
@@ -63,7 +63,7 @@ function Input.new(parent: Instance, options: InputOptions, ctx: any, layoutOrde
 		TextSize = 13,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-		FontFace = Theme.Fonts.SemiBold,
+		FontFace = Theme.Fonts.Medium,
 		LayoutOrder = 1,
 		ThemeBind = {
 			TextColor3 = "TextPrimary",
@@ -90,7 +90,7 @@ function Input.new(parent: Instance, options: InputOptions, ctx: any, layoutOrde
 		ctx.Tooltip:AttachHelpBadge(leftGroup, opts.Tooltip :: string, 2)
 	end
 
-	-- Right inner TextBox container
+	-- Right inner #0A0A0A TextBox with crisp white focus ring
 	local boxFrame = Utility.Create("Frame", {
 		Name = "InputBox",
 		AnchorPoint = Vector2.new(1, 0.5),
@@ -102,7 +102,7 @@ function Input.new(parent: Instance, options: InputOptions, ctx: any, layoutOrde
 		},
 		Parent = card,
 	})
-	Utility.Corner(boxFrame, 6)
+	Utility.Corner(boxFrame, 7)
 	local boxStroke = Utility.Stroke(boxFrame, "InputBorder", 1)
 	Utility.Padding(boxFrame, 0, 10, 0, 10)
 

@@ -39,16 +39,16 @@ function Slider.new(parent: Instance, options: SliderOptions, ctx: any, layoutOr
 
 	local card = Utility.Create("Frame", {
 		Name = "Slider_" .. (opts.Title or "Slider"),
-		Size = UDim2.new(1, 0, 0, 58),
+		Size = UDim2.new(1, 0, 0, 60),
 		LayoutOrder = layoutOrder,
 		ThemeBind = {
-			BackgroundColor3 = "Surface",
+			BackgroundColor3 = "InsetBackground",
 		},
 		Parent = parent,
 	})
-	Utility.Corner(card, 10)
-	Utility.Stroke(card, "SurfaceBorder", 1)
-	Utility.Padding(card, 10, 14, 10, 14)
+	Utility.Corner(card, 9)
+	Utility.Stroke(card, "InsetBorder", 1)
+	Utility.Padding(card, 10, 13, 10, 13)
 
 	-- Top Header Row
 	local headerRow = Utility.Create("Frame", {
@@ -158,6 +158,7 @@ function Slider.new(parent: Instance, options: SliderOptions, ctx: any, layoutOr
 		Parent = trackBg,
 	})
 	Utility.Pill(knob)
+	Utility.Stroke(knob, "WindowBackground", 2)
 
 	local self = setmetatable({
 		Type = "Slider",

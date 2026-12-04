@@ -1,10 +1,3 @@
---[[
-	luxyX - Open Source Roblox UI Library Showcase (main_example.lua)
-
-	Quick run via GitHub Raw:
-	loadstring(game:HttpGet("https://raw.githubusercontent.com/LostInSyntaxx/luxyX/refs/heads/main/main_example.lua"))()
-]]
-
 local LIBRARY_URL = "https://raw.githubusercontent.com/LostInSyntaxx/luxyX/refs/heads/main/dist/main.lua"
 
 local luxyX = loadstring(game:HttpGet(LIBRARY_URL))()
@@ -12,72 +5,84 @@ local luxyX = loadstring(game:HttpGet(LIBRARY_URL))()
 local Window = luxyX:CreateWindow({
 	Title = "luxyX",
 	Badge = "Anime Adventures",
-	Size = UDim2.fromOffset(820, 620),
-	Theme = "Midnight",
+	Subtitle = "v2.0 Noir",
+	Size = UDim2.fromOffset(880, 610),
+	Theme = "Noir",
 	ToggleKey = Enum.KeyCode.RightControl,
-	TabMaxWidth = 102,
+	ShowSearch = true,
 	CloseBehavior = "Hide",
 })
 
--- Top Navigation Tabs
+-- Sidebar Navigation Tabs with clean categories
+local PartyTab = Window:AddTab({
+	Title = "Party",
+	Description = "Party Manager: one owner, up to 6 players, same server and same game party",
+	Icon = "users",
+	Category = "Workspace",
+	Badge = "0/6",
+})
+
 local SummonTab = Window:AddTab({
 	Title = "Summon",
 	Description = "Banner controls and summon filters",
 	Icon = "sun",
+	Category = "Workspace",
 })
 
 local AutoJoinTab = Window:AddTab({
 	Title = "Auto Join",
 	Description = "Automatic stage, portal, and raid join configuration",
 	Icon = "map",
-})
-
-local PartyTab = Window:AddTab({
-	Title = "Party",
-	Description = "Party Manager: one owner, up to 6 players, same server and same game party",
-	Icon = "users",
+	Category = "Automation",
 })
 
 local MacroTab = Window:AddTab({
 	Title = "Macro",
 	Description = "Record, save, and replay placement timelines",
 	Icon = "save",
+	Category = "Automation",
 })
 
 local GameTab = Window:AddTab({
 	Title = "Game",
 	Description = "Match utilities and performance controls",
 	Icon = "gamepad",
+	Category = "Automation",
 })
 
 local SkillsTab = Window:AddTab({
 	Title = "AI & Skills",
 	Description = "Automated unit targeting and active skill triggers",
 	Icon = "target",
+	Category = "Automation",
 })
 
 local DungeonTab = Window:AddTab({
 	Title = "Dungeons",
 	Description = "Dungeon difficulty and room modifier preferences",
 	Icon = "swords",
+	Category = "Automation",
 })
 
 local AutoTab = Window:AddTab({
 	Title = "Auto Farm",
 	Description = "Wave automation and reward collection rules",
 	Icon = "star",
+	Category = "Automation",
 })
 
 local MiscTab = Window:AddTab({
-	Title = "Misc",
-	Description = "Extra tools and component showcase",
-	Icon = "box",
+	Title = "Components",
+	Description = "Interactive showcase of sliders, searchable dropdowns, color pickers, and toasts",
+	Icon = "layers",
+	Category = "System",
 })
 
 local SettingsTab = Window:AddTab({
 	Title = "Settings",
 	Description = "Theme presets, keybinds, and configuration export/import",
 	Icon = "settings",
+	Category = "System",
 })
 
 -- ============================================================================
@@ -86,6 +91,7 @@ local SettingsTab = Window:AddTab({
 
 local ManagerSection = PartyTab:AddSection({
 	Title = "Party Manager",
+	Description = "Live session status and lobby synchronization",
 	Icon = "users",
 	Side = "Full",
 	Collapsible = true,
@@ -107,7 +113,8 @@ local StatusCard = ManagerSection:AddInfoCard({
 })
 
 local PartyActions = PartyTab:AddSection({
-	Title = "Party",
+	Title = "Party Controls",
+	Description = "Create or join a session",
 	Icon = "user",
 	Side = "Left",
 	Collapsible = true,
@@ -124,6 +131,8 @@ local activePartyId = nil
 local CreatePartyBtn
 CreatePartyBtn = PartyActions:AddButton({
 	Title = "Create Party",
+	Icon = "plus",
+	Variant = "Primary",
 	Caption = "You become the owner. Up to 6 players.",
 	Callback = function()
 		if not inParty then
@@ -137,6 +146,7 @@ CreatePartyBtn = PartyActions:AddButton({
 			Stats:SetColor("InGameParty", luxyX.Theme.Current.Success)
 			PartyIdCard:SetContent(activePartyId)
 			StatusCard:SetContent("Party created. Share your Party ID with up to 5 teammates.")
+			StatusCard:SetAccentColor(luxyX.Theme.Current.Success)
 			CreatePartyBtn:SetText("Disband Party")
 			Window:Notify({
 				Title = "Party Created",
@@ -155,6 +165,7 @@ CreatePartyBtn = PartyActions:AddButton({
 			Stats:SetColor("InGameParty", nil)
 			PartyIdCard:SetContent("Not in a party")
 			StatusCard:SetContent("Create a party or paste a Party ID to join one.")
+			StatusCard:SetAccentColor(nil)
 			CreatePartyBtn:SetText("Create Party")
 			Window:Notify({
 				Title = "Party Closed",
@@ -174,6 +185,7 @@ local JoinIdInput = PartyActions:AddInput({
 
 PartyActions:AddButton({
 	Title = "Join Party",
+	Variant = "Secondary",
 	Callback = function()
 		local targetId = JoinIdInput:GetValue()
 		if targetId == "" then
@@ -195,6 +207,7 @@ PartyActions:AddButton({
 		Stats:SetColor("InGameParty", luxyX.Theme.Current.Success)
 		PartyIdCard:SetContent(targetId)
 		StatusCard:SetContent("Connected to party " .. targetId .. " as Member.")
+		StatusCard:SetAccentColor(luxyX.Theme.Current.Success)
 		CreatePartyBtn:SetText("Leave Party")
 		Window:Notify({
 			Title = "Joined Party",
@@ -207,6 +220,7 @@ PartyActions:AddButton({
 
 local PartyOptions = PartyTab:AddSection({
 	Title = "Party Options",
+	Description = "Automated team behavior",
 	Icon = "settings",
 	Side = "Right",
 	Collapsible = true,
@@ -248,11 +262,12 @@ PartyOptions:AddToggle({
 })
 
 -- ============================================================================
--- MISC TAB (Component Showcase)
+-- COMPONENTS TAB
 -- ============================================================================
 
 local ShowcaseLeft = MiscTab:AddSection({
 	Title = "Interactive Controls",
+	Description = "Sliders, single & multi-select dropdowns",
 	Icon = "sliders",
 	Side = "Left",
 })
@@ -287,14 +302,15 @@ ShowcaseLeft:AddDropdown({
 })
 
 local ShowcaseRight = MiscTab:AddSection({
-	Title = "Notifications & Styling",
+	Title = "Actions & Notifications",
+	Description = "White primary buttons, pickers, and keybinds",
 	Icon = "bell",
 	Side = "Right",
 })
 
 ShowcaseRight:AddColorPicker({
 	Title = "Highlight Color",
-	Default = Color3.fromRGB(52, 211, 105),
+	Default = Color3.fromRGB(255, 255, 255),
 	Flag = "HighlightColor",
 	Tooltip = "Pick any HSV color or enter a hex code.",
 })
@@ -317,8 +333,10 @@ ShowcaseRight:AddKeybind({
 ShowcaseRight:AddDivider()
 
 ShowcaseRight:AddButton({
-	Title = "Test Toast Notification",
-	Caption = "Fires a bottom-right stacked toast with progress bar.",
+	Title = "Trigger Success Toast",
+	Icon = "bell",
+	Variant = "Primary",
+	Caption = "Fires a bottom-right stacked notification with progress bar.",
 	Callback = function()
 		Window:Notify({
 			Title = "luxyX Toast",
@@ -329,12 +347,26 @@ ShowcaseRight:AddButton({
 	end,
 })
 
+ShowcaseRight:AddButton({
+	Title = "Danger Variant Button",
+	Variant = "Danger",
+	Callback = function()
+		Window:Notify({
+			Title = "Alert Example",
+			Content = "Destructive action notification preview.",
+			Type = "Danger",
+			Duration = 3,
+		})
+	end,
+})
+
 -- ============================================================================
 -- SETTINGS TAB
 -- ============================================================================
 
 local AppearanceSection = SettingsTab:AddSection({
 	Title = "Appearance",
+	Description = "Live monochrome & accent themes",
 	Icon = "palette",
 	Side = "Left",
 })
@@ -342,11 +374,20 @@ local AppearanceSection = SettingsTab:AddSection({
 AppearanceSection:AddDropdown({
 	Title = "Theme Preset",
 	Values = luxyX:GetThemes(),
-	Default = "Midnight",
+	Default = "Noir",
 	Flag = "SelectedTheme",
 	Tooltip = "Switch the entire UI palette live.",
 	Callback = function(themeName)
 		luxyX:SetTheme(themeName)
+	end,
+})
+
+AppearanceSection:AddToggle({
+	Title = "Compact Sidebar Rail",
+	Description = "Collapse sidebar into icon-only navigation",
+	Default = false,
+	Callback = function(compact)
+		Window:SetSidebarCollapsed(compact)
 	end,
 })
 
@@ -362,6 +403,7 @@ AppearanceSection:AddKeybind({
 
 local ConfigSection = SettingsTab:AddSection({
 	Title = "Configuration",
+	Description = "JSON flag serialization",
 	Icon = "save",
 	Side = "Right",
 })
@@ -375,6 +417,8 @@ local ConfigPreview = ConfigSection:AddInfoCard({
 
 ConfigSection:AddButton({
 	Title = "Export Config (JSON)",
+	Icon = "save",
+	Variant = "Primary",
 	Callback = function()
 		savedJson = luxyX:ExportConfig()
 		ConfigPreview:SetContent(savedJson)
@@ -389,6 +433,7 @@ ConfigSection:AddButton({
 
 ConfigSection:AddButton({
 	Title = "Restore Last Snapshot",
+	Variant = "Secondary",
 	Callback = function()
 		if savedJson == "" then
 			Window:Notify({
@@ -424,13 +469,13 @@ MacroTab:AddSection({ Title = "Macro Recorder", Icon = "save", Side = "Full" }):
 })
 GameTab:AddSection({ Title = "Performance", Icon = "gamepad", Side = "Full" }):AddToggle({
 	Title = "Low Graphics Mode",
+	Description = "Reduce visual effects for smoother frame rates",
 	Default = false,
-	Tooltip = "Reduce visual effects for smoother frame rates.",
 })
 SkillsTab:AddSection({ Title = "Skill Automation", Icon = "target", Side = "Full" }):AddToggle({
 	Title = "Auto Trigger Active Skills",
+	Description = "Automatically activate ready unit abilities",
 	Default = true,
-	Tooltip = "Automatically activate ready unit abilities.",
 })
 DungeonTab:AddSection({ Title = "Dungeon Options", Icon = "swords", Side = "Full" }):AddInfoCard({
 	Title = "Dungeons",
@@ -438,8 +483,8 @@ DungeonTab:AddSection({ Title = "Dungeon Options", Icon = "swords", Side = "Full
 })
 AutoTab:AddSection({ Title = "Auto Farm", Icon = "star", Side = "Full" }):AddToggle({
 	Title = "Auto Replay Stage",
+	Description = "Automatically replay after match completion",
 	Default = false,
-	Tooltip = "Automatically replay after match completion.",
 })
 
 Window:SelectTab(PartyTab)

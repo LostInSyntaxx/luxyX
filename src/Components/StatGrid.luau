@@ -1,7 +1,8 @@
 --!strict
 --[[
 	luxyX - Components/StatGrid.luau
-	Responsive multi-column Stat Cards Grid (e.g. Role, Members, Same Server, In Game Party).
+	v2.0 Recessed #0E0E0E metric cards inside #171717 sections with crisp micro-labels,
+	bold telemetry values, live indicator dot, and smooth hover borders.
 ]]
 
 local ROOT = script.Parent.Parent
@@ -30,8 +31,8 @@ function StatGrid.new(parent: Instance, options: StatGridOptions, ctx: any, layo
 	local opts = options or {}
 	local cardsSpec = opts.Cards or {}
 	local columns = opts.Columns or math.clamp(#cardsSpec, 1, 4)
-	local cardHeight = opts.CardHeight or 94
-	local gap = opts.Gap or 12
+	local cardHeight = opts.CardHeight or 84
+	local gap = opts.Gap or 10
 
 	local container = Utility.Create("Frame", {
 		Name = "StatGrid",
@@ -55,7 +56,15 @@ function StatGrid.new(parent: Instance, options: StatGridOptions, ctx: any, layo
 		_cardHeight = cardHeight,
 		_gap = gap,
 		_ctx = ctx,
-		_cards = {} :: { [string]: { frame: Frame, titleLabel: TextLabel, valueLabel: TextLabel, customColor: Color3? } },
+		_cards = {} :: {
+			[string]: {
+				frame: Frame,
+				titleLabel: TextLabel,
+				valueLabel: TextLabel,
+				dot: Frame,
+				customColor: Color3?,
+			},
+		},
 		_cardOrder = {} :: { string },
 		_rows = {} :: { Frame },
 	}, StatGrid)
@@ -107,15 +116,14 @@ function StatGrid:AddCard(spec: StatCardSpec)
 		Size = UDim2.new(scaleW, offsetW, 1, 0),
 		LayoutOrder = ((index - 1) % self._columns) + 1,
 		ThemeBind = {
-			BackgroundColor3 = "Card",
+			BackgroundColor3 = "InsetBackground",
 		},
 		Parent = row,
 	})
 	Utility.Corner(card, 10)
-	local stroke = Utility.Stroke(card, "CardBorder", 1)
-	Utility.Padding(card, 14, 14, 14, 14)
+	local stroke = Utility.Stroke(card, "InsetBorder", 1)
+	Utility.Padding(card, 12, 13, 12, 13)
 
-	-- Use UIFlexItem when available for sub-pixel-exact equal distribution
 	pcall(function()
 		local flex = Instance.new("UIFlexItem")
 		flex.FlexMode = Enum.UIFlexMode.Fill
@@ -124,19 +132,31 @@ function StatGrid:AddCard(spec: StatCardSpec)
 
 	local titleLabel = Utility.Create("TextLabel", {
 		Name = "Title",
-		Size = UDim2.new(1, 0, 0, 18),
+		Size = UDim2.new(1, -12, 0, 16),
 		Position = UDim2.fromOffset(0, 0),
 		BackgroundTransparency = 1,
 		Text = spec.Title or id,
-		TextSize = 13,
+		TextSize = 11,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-		FontFace = Theme.Fonts.Bold,
+		FontFace = Theme.Fonts.Medium,
 		ThemeBind = {
-			TextColor3 = "TextPrimary",
+			TextColor3 = "TextSecondary",
 		},
 		Parent = card,
 	})
+
+	-- Subtle status indicator dot in top-right when colored
+	local dot = Utility.Create("Frame", {
+		Name = "Dot",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 0, 0, 4),
+		Size = UDim2.fromOffset(6, 6),
+		BackgroundColor3 = spec.ValueColor or Theme.Current.CardBorder,
+		Visible = spec.ValueColor ~= nil,
+		Parent = card,
+	})
+	Utility.Pill(dot)
 
 	local valueLabel = Utility.Create("TextLabel", {
 		Name = "Value",
@@ -158,17 +178,18 @@ function StatGrid:AddCard(spec: StatCardSpec)
 		frame = card,
 		titleLabel = titleLabel,
 		valueLabel = valueLabel,
+		dot = dot,
 		customColor = spec.ValueColor,
 	}
 
 	self._ctx.Maid:GiveTask(card.MouseEnter:Connect(function()
-		Utility.Tween(card, { BackgroundColor3 = Theme.Current.CardHover }, Utility.TweenFast)
+		Utility.Tween(card, { BackgroundColor3 = Theme.Current.InsetHover }, Utility.TweenFast)
 		Utility.Tween(stroke, { Color = Theme.Current.CardBorderHover }, Utility.TweenFast)
 	end))
 
 	self._ctx.Maid:GiveTask(card.MouseLeave:Connect(function()
-		Utility.Tween(card, { BackgroundColor3 = Theme.Current.Card }, Utility.TweenFast)
-		Utility.Tween(stroke, { Color = Theme.Current.CardBorder }, Utility.TweenFast)
+		Utility.Tween(card, { BackgroundColor3 = Theme.Current.InsetBackground }, Utility.TweenFast)
+		Utility.Tween(stroke, { Color = Theme.Current.InsetBorder }, Utility.TweenFast)
 	end))
 
 	self._ctx.Maid:GiveTask(Theme.Changed:Connect(function(palette)
@@ -211,6 +232,10 @@ function StatGrid:SetColor(id: string, color: Color3?)
 	if card then
 		card.customColor = color
 		card.valueLabel.TextColor3 = color or Theme.Current.TextPrimary
+		card.dot.Visible = color ~= nil
+		if color then
+			card.dot.BackgroundColor3 = color
+		end
 	end
 end
 

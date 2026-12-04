@@ -92,11 +92,11 @@ function Notification:Push(options: NotifyOptions)
 		ClipsDescendants = true,
 		ZIndex = 181,
 		ThemeBind = {
-			BackgroundColor3 = "TooltipBackground",
+			BackgroundColor3 = "Surface",
 		},
 		Parent = wrapper,
 	})
-	Utility.Corner(card, 10)
+	Utility.Corner(card, 12)
 	local stroke = Utility.Stroke(card, "CardBorder", 1, 1)
 
 	-- Subtle colored left indicator strip

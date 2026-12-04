@@ -38,13 +38,13 @@ function Keybind.new(parent: Instance, options: KeybindOptions, ctx: any, layout
 		Size = UDim2.new(1, 0, 0, 44),
 		LayoutOrder = layoutOrder,
 		ThemeBind = {
-			BackgroundColor3 = "Surface",
+			BackgroundColor3 = "InsetBackground",
 		},
 		Parent = parent,
 	})
-	Utility.Corner(card, 10)
-	Utility.Stroke(card, "SurfaceBorder", 1)
-	Utility.Padding(card, 0, 12, 0, 14)
+	Utility.Corner(card, 9)
+	Utility.Stroke(card, "InsetBorder", 1)
+	Utility.Padding(card, 0, 12, 0, 13)
 
 	local leftGroup = Utility.Create("Frame", {
 		Name = "Left",

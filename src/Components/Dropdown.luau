@@ -52,12 +52,12 @@ function Dropdown.new(parent: Instance, options: DropdownOptions, ctx: any, layo
 		ClipsDescendants = true,
 		LayoutOrder = layoutOrder,
 		ThemeBind = {
-			BackgroundColor3 = "Surface",
+			BackgroundColor3 = "InsetBackground",
 		},
 		Parent = parent,
 	})
-	Utility.Corner(card, 10)
-	Utility.Stroke(card, "SurfaceBorder", 1)
+	Utility.Corner(card, 9)
+	local cardStroke = Utility.Stroke(card, "InsetBorder", 1)
 
 	Utility.Create("UIListLayout", {
 		FillDirection = Enum.FillDirection.Vertical,
@@ -262,10 +262,12 @@ function Dropdown.new(parent: Instance, options: DropdownOptions, ctx: any, layo
 	self:_updateSummary()
 
 	ctx.Maid:GiveTask(header.MouseEnter:Connect(function()
-		Utility.Tween(card, { BackgroundColor3 = Theme.Current.SurfaceHover }, Utility.TweenFast)
+		Utility.Tween(card, { BackgroundColor3 = Theme.Current.InsetHover }, Utility.TweenFast)
+		Utility.Tween(cardStroke, { Color = Theme.Current.CardBorderHover }, Utility.TweenFast)
 	end))
 	ctx.Maid:GiveTask(header.MouseLeave:Connect(function()
-		Utility.Tween(card, { BackgroundColor3 = Theme.Current.Surface }, Utility.TweenFast)
+		Utility.Tween(card, { BackgroundColor3 = Theme.Current.InsetBackground }, Utility.TweenFast)
+		Utility.Tween(cardStroke, { Color = Theme.Current.InsetBorder }, Utility.TweenFast)
 	end))
 
 	ctx.Maid:GiveTask(header.MouseButton1Click:Connect(function()
@@ -335,7 +337,7 @@ function Dropdown:_refreshRowVisuals()
 	for _, row in ipairs(self._optionRows) do
 		local isSelected = self._selectedSet[row.value] == true
 		row.button.BackgroundTransparency = if isSelected then 0 else 1
-		row.button.BackgroundColor3 = Theme.Current.Card
+		row.button.BackgroundColor3 = Theme.Current.Surface
 		row.label.TextColor3 = if isSelected then Theme.Current.TextPrimary else Theme.Current.TextSecondary
 		row.label.FontFace = if isSelected then Theme.Fonts.SemiBold else Theme.Fonts.Regular
 		row.check.Container.Visible = isSelected

@@ -1,31 +1,31 @@
 # luxyX
 
-A modern, open-source, dark dashboard-style **Roblox Luau UI Library** licensed under **MIT**.
+A modern, seamless, open-source **Roblox Luau UI Library** (`v2.0`) licensed under **MIT**.
 
-Built with zero external asset dependencies, smooth macOS-inspired window controls, collapsible full-width & two-column sections, stat card grids, hover `(?)` tooltips, live themes, and JSON flag serialization.
+Crafted with a pure dark monochrome palette (**`#0A0A0A`** carbon canvas, **`#171717`** elevated card surfaces, razor-thin `#262626` borders, and high-contrast **`#FFFFFF`** white action buttons), collapsible sidebar navigation, live search, floating minimize dock, and zero external asset dependencies.
 
 ---
 
 ## Features
 
-- **Sleek Window Shell** — Draggable header with title + pill badge, macOS traffic light buttons (Close / Minimize-to-Header / Maximize), bottom-right resize grip, and configurable toggle keybind (`RightControl`).
-- **Scrollable Horizontal Icon Tab Bar** — Active card highlight, smooth mouse-wheel horizontal scroll, and optional `TabMaxWidth` truncation.
-- **Flexible Dashboard Layout** — Mix `Side = "Full"` sections with automatic `Side = "Left"` / `Side = "Right"` two-column split rows, each smoothly collapsible.
-- **Zero-Dependency Procedural Icons + Custom Assets** — 25+ crisp vector-drawn geometric icons (`users`, `user`, `settings`, `sun`, `map`, `save`, `gamepad`, `target`, `swords`, `star`, `box`, `sliders`, `palette`, `bell`, etc.) that never break or fail to load, plus full `rbxassetid://` & `luxyX.Icons.Register()` support.
+- **Seamless Sidebar + Workspace Shell** — Pure `#0A0A0A` canvas with collapsible `#0E0E0E` navigation rail (expandable `216px` ↔ compact `62px` icon rail), live global search across tabs & controls, breadcrumb header, minimalist monochrome window controls, floating restore dock, drag & resize, and `RightControl` toggle key.
+- **Elevated `#171717` Card Sections** — Every section renders as a cohesive `#171717` elevated card with icon badge, hairline header divider, smooth expand/collapse animation, and full-width (`Side = "Full"`) or 2-column (`Side = "Left"` / `"Right"`) layout.
+- **High-Contrast White Buttons (`buttonbg-white`)** — Primary buttons render in crisp pure `#FFFFFF` with `#0A0A0A` bold text (`Primary`, `Secondary`, `Danger`, `Ghost` variants + optional leading icons & captions).
+- **Zero-Dependency Procedural Icons + Custom Assets** — 30+ crisp vector-drawn geometric icons plus full `rbxassetid://` & `luxyX.Icons.Register()` support.
 - **Complete Component Suite**:
-  - `AddStatGrid` — Responsive 1–4 column Stat Cards with live `:SetValue()` / `:SetColor()`
-  - `AddInfoCard` / `AddParagraph` — Status banners & key/value info cards
-  - `AddButton` — Crisp outlined buttons (`Default`, `Accent`, `Danger`) with optional helper caption
-  - `AddInput` / `AddTextbox` — Inline label + focus-highlighted text input
-  - `AddToggle` — Emerald pill switch cards with optional `(?)` hover tooltips
-  - `AddSlider` — Smooth mouse/touch slider with editable numeric pill
+  - `AddStatGrid` — Recessed `#0E0E0E` 1–4 column metric cards with live `:SetValue()` / `:SetColor()` and status dot
+  - `AddInfoCard` / `AddParagraph` — Recessed status banners with accent bar
+  - `AddButton` — Crisp white primary buttons (`Primary` / `Secondary` / `Danger` / `Ghost`) with icon & caption
+  - `AddInput` / `AddTextbox` — Recessed `#0A0A0A` text inputs with crisp `#FFFFFF` focus ring
+  - `AddToggle` — Monochrome shadcn-style pill switches (`#FFFFFF` ON track with `#0A0A0A` thumb), optional description & `(?)` hover tooltips
+  - `AddSlider` — Smooth mouse/touch slider with white active track & editable monospace value pill
   - `AddDropdown` — Inline single-select & multi-select searchable dropdowns
   - `AddKeybind` — Interactive key listener with `OnPress` trigger
   - `AddColorPicker` — Zero-asset 2D HSV gradient picker + Hue bar + Hex input + presets
   - `AddLabel` & `AddDivider`
   - `Window:Notify(...)` — Stacked bottom-right toast notifications with progress bar
-- **Live Themes & Config System** — Built-in presets (`Midnight`, `Obsidian`, `Ocean`, `Crimson`), custom theme registration, `luxyX.Flags`, and `ExportConfig()` / `ImportConfig()` JSON support.
-- **Dual Distribution** — Use modular `src/` via **Rojo** / Roblox Studio, or drop in the single-file bundle `dist/luxyX.luau`.
+- **Live Themes & Config System** — Built-in presets (`Noir` default `#0A0A0A`/`#171717`/`#FFFFFF`, `CarbonEmerald`, `Midnight`, `Ocean`, `Crimson`), custom theme registration, `luxyX.Flags`, and `ExportConfig()` / `ImportConfig()` JSON support.
+- **Dual Distribution** — Use modular `src/` via **Rojo** / Roblox Studio, or load the single-file bundle `dist/main.lua` / `dist/luxyX.luau`.
 
 ---
 
@@ -75,10 +75,9 @@ local luxyX = require(ReplicatedStorage:WaitForChild("luxyX"))
 local Window = luxyX:CreateWindow({
 	Title = "luxyX",
 	Badge = "Anime Adventures",
-	Size = UDim2.fromOffset(820, 620),
-	Theme = "Midnight",
+	Size = UDim2.fromOffset(880, 610),
+	Theme = "Noir",
 	ToggleKey = Enum.KeyCode.RightControl,
-	TabMaxWidth = 102,
 })
 
 local PartyTab = Window:AddTab({

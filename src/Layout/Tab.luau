@@ -1,8 +1,8 @@
 --!strict
 --[[
 	luxyX - Layout/Tab.luau
-	Individual Tab page with title/subtitle header, smooth vertical scrolling,
-	and flexible Full-width + 2-Column Split Row section management.
+	v2.0 Sidebar navigation tab + spacious #0A0A0A workspace page with smooth
+	active indicator bar, compact rail mode support, live search, and split-row layout.
 ]]
 
 local ROOT = script.Parent.Parent
@@ -15,6 +15,8 @@ export type TabOptions = {
 	Title: string,
 	Description: string?,
 	Icon: (string | number)?,
+	Category: string?,
+	Badge: string?,
 	MaxWidth: number?,
 }
 
@@ -22,7 +24,7 @@ local Tab = {}
 Tab.__index = Tab
 
 function Tab.new(
-	tabBarParent: Instance,
+	navListParent: Instance,
 	contentParent: Instance,
 	options: TabOptions,
 	ctx: any,
@@ -30,62 +32,66 @@ function Tab.new(
 	onSelect: (tabObj: any) -> ()
 )
 	local title = options.Title or ("Tab " .. tostring(order))
-	local maxWidth = options.MaxWidth or ctx.Window._tabMaxWidth
 
-	-- Tab Navigation Button inside Top Horizontal Tab Bar
+	-- Sidebar Navigation Row Button
 	local button = Utility.Create("TextButton", {
 		Name = "Tab_" .. title,
-		Size = UDim2.new(0, 0, 0, 30),
-		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.new(1, 0, 0, 34),
 		BackgroundTransparency = 1,
 		Text = "",
+		ClipsDescendants = true,
 		LayoutOrder = order,
 		ThemeBind = {
 			BackgroundColor3 = "TabActiveBackground",
 		},
-		Parent = tabBarParent,
+		Parent = navListParent,
 	})
-	Utility.Corner(button, 7)
+	Utility.Corner(button, 8)
 	local buttonStroke = Utility.Stroke(button, "TabActiveBorder", 1, 1)
-	Utility.Padding(button, 0, 10, 0, 10)
 
-	if maxWidth then
-		Utility.Create("UISizeConstraint", {
-			MaxSize = Vector2.new(maxWidth, 30),
-			MinSize = Vector2.new(54, 30),
-			Parent = button,
-		})
-	end
+	-- Pure crisp left indicator pill (visible when active)
+	local activePill = Utility.Create("Frame", {
+		Name = "ActiveIndicator",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 4, 0.5, 0),
+		Size = UDim2.fromOffset(3, 0),
+		BackgroundTransparency = 1,
+		ThemeBind = {
+			BackgroundColor3 = "Accent",
+		},
+		Parent = button,
+	})
+	Utility.Pill(activePill)
 
 	local btnContent = Utility.Create("Frame", {
 		Name = "Content",
-		Size = UDim2.new(0, 0, 1, 0),
-		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		Parent = button,
 	})
+	local contentPadding = Utility.Padding(btnContent, 0, 10, 0, 12)
 
-	Utility.Create("UIListLayout", {
+	local contentLayout = Utility.Create("UIListLayout", {
 		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = Enum.HorizontalAlignment.Left,
 		VerticalAlignment = Enum.VerticalAlignment.Center,
 		SortOrder = Enum.SortOrder.LayoutOrder,
-		Padding = UDim.new(0, 6),
+		Padding = UDim.new(0, 10),
 		Parent = btnContent,
 	})
 
 	local tabIcon: Icons.IconHandle? = nil
 	if options.Icon then
-		tabIcon = Icons.Create(options.Icon, 14, Theme.Current.TextSecondary, btnContent)
+		tabIcon = Icons.Create(options.Icon, 15, Theme.Current.TextSecondary, btnContent)
 		tabIcon.Container.LayoutOrder = 1
 	end
 
 	local buttonLabel = Utility.Create("TextLabel", {
 		Name = "Label",
-		Size = UDim2.new(0, 0, 1, 0),
-		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.new(1, if options.Icon then -28 else 0, 1, 0),
 		BackgroundTransparency = 1,
 		Text = title,
-		TextSize = 12,
+		TextSize = 13,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		FontFace = Theme.Fonts.Medium,
@@ -94,14 +100,39 @@ function Tab.new(
 		Parent = btnContent,
 	})
 
-	if maxWidth then
-		Utility.Create("UISizeConstraint", {
-			MaxSize = Vector2.new(math.max(24, maxWidth - (if options.Icon then 40 else 20)), 30),
-			Parent = buttonLabel,
+	-- Optional subtle right micro-badge on sidebar tab
+	local badgePill: Frame? = nil
+	if options.Badge and options.Badge ~= "" then
+		badgePill = Utility.Create("Frame", {
+			Name = "TabBadge",
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -8, 0.5, 0),
+			Size = UDim2.new(0, 0, 0, 18),
+			AutomaticSize = Enum.AutomaticSize.X,
+			ThemeBind = {
+				BackgroundColor3 = "InsetBackground",
+			},
+			Parent = button,
+		})
+		Utility.Pill(badgePill :: Frame)
+		Utility.Stroke(badgePill :: Frame, "InsetBorder", 1)
+		Utility.Padding(badgePill :: Frame, 0, 6, 0, 6)
+
+		Utility.Create("TextLabel", {
+			Size = UDim2.new(0, 0, 1, 0),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundTransparency = 1,
+			Text = options.Badge,
+			TextSize = 10,
+			FontFace = Theme.Fonts.SemiBold,
+			ThemeBind = {
+				TextColor3 = "TextSecondary",
+			},
+			Parent = badgePill,
 		})
 	end
 
-	-- Tab Page ScrollingFrame
+	-- Main Workspace Page ScrollingFrame
 	local page = Utility.Create("ScrollingFrame", {
 		Name = "Page_" .. title,
 		Size = UDim2.fromScale(1, 1),
@@ -118,12 +149,12 @@ function Tab.new(
 		},
 		Parent = contentParent,
 	})
-	Utility.Padding(page, 12, 18, 22, 18)
+	Utility.Padding(page, 20, 22, 26, 22)
 
 	Utility.Create("UIListLayout", {
 		FillDirection = Enum.FillDirection.Vertical,
 		SortOrder = Enum.SortOrder.LayoutOrder,
-		Padding = UDim.new(0, 14),
+		Padding = UDim.new(0, 16),
 		Parent = page,
 	})
 
@@ -146,7 +177,7 @@ function Tab.new(
 
 	local pageTitle = Utility.Create("TextLabel", {
 		Name = "Title",
-		Size = UDim2.new(1, 0, 0, 26),
+		Size = UDim2.new(1, 0, 0, 28),
 		BackgroundTransparency = 1,
 		Text = title,
 		TextSize = 22,
@@ -179,17 +210,26 @@ function Tab.new(
 
 	local self = setmetatable({
 		Title = title,
+		Description = options.Description or "",
+		Category = options.Category,
 		_button = button,
 		_buttonStroke = buttonStroke,
+		_activePill = activePill,
 		_buttonLabel = buttonLabel,
+		_badgePill = badgePill,
+		_contentPadding = contentPadding,
+		_contentLayout = contentLayout,
 		_tabIcon = tabIcon,
 		_page = page,
 		_pageTitle = pageTitle,
 		_pageDesc = pageDesc,
 		_selected = false,
 		_hovered = false,
+		_compact = false,
 		_orderCounter = 1,
-		_activeSplitRow = nil :: { row: Frame, left: Frame, right: Frame, leftCount: number, rightCount: number }?,
+		_sections = {} :: { any },
+		_splitRows = {} :: { { row: Frame, left: Frame, right: Frame, sections: { any } } },
+		_activeSplitRow = nil :: { row: Frame, left: Frame, right: Frame, leftCount: number, rightCount: number, sections: { any } }?,
 		_ctx = ctx,
 		_onSelect = onSelect,
 	}, Tab)
@@ -197,10 +237,13 @@ function Tab.new(
 	-- Hover & Click Interactions
 	ctx.Maid:GiveTask(button.MouseEnter:Connect(function()
 		self._hovered = true
+		if self._compact then
+			ctx.Tooltip:Show(button, self.Title)
+		end
 		if not self._selected then
 			Utility.Tween(button, {
 				BackgroundColor3 = Theme.Current.TabHoverBackground,
-				BackgroundTransparency = 0.25,
+				BackgroundTransparency = 0,
 			}, Utility.TweenFast)
 			Utility.Tween(buttonLabel, { TextColor3 = Theme.Current.TextPrimary }, Utility.TweenFast)
 			if tabIcon then
@@ -211,6 +254,9 @@ function Tab.new(
 
 	ctx.Maid:GiveTask(button.MouseLeave:Connect(function()
 		self._hovered = false
+		if self._compact then
+			ctx.Tooltip:Hide(button)
+		end
 		if not self._selected then
 			Utility.Tween(button, { BackgroundTransparency = 1 }, Utility.TweenFast)
 			Utility.Tween(buttonLabel, { TextColor3 = Theme.Current.TextSecondary }, Utility.TweenFast)
@@ -224,12 +270,12 @@ function Tab.new(
 		self:Select()
 	end))
 
-	-- Sync active/inactive colors on theme switch
 	ctx.Maid:GiveTask(Theme.Changed:Connect(function(palette)
 		if self._selected then
 			button.BackgroundColor3 = palette.TabActiveBackground
 			buttonStroke.Color = palette.TabActiveBorder
 			buttonLabel.TextColor3 = palette.TextPrimary
+			activePill.BackgroundColor3 = palette.Accent
 			if tabIcon then
 				tabIcon:SetColor(palette.TextPrimary, false)
 			end
@@ -248,11 +294,34 @@ function Tab:Select()
 	self._onSelect(self)
 end
 
+function Tab:_setCompact(compact: boolean)
+	self._compact = compact
+	self._buttonLabel.Visible = not compact
+	if self._badgePill then
+		self._badgePill.Visible = not compact
+	end
+	if compact then
+		self._contentLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		self._contentPadding.PaddingLeft = UDim.new(0, 0)
+		self._contentPadding.PaddingRight = UDim.new(0, 0)
+		self._activePill.Position = UDim2.new(0, 2, 0.5, 0)
+	else
+		self._contentLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+		self._contentPadding.PaddingLeft = UDim.new(0, 12)
+		self._contentPadding.PaddingRight = UDim.new(0, 10)
+		self._activePill.Position = UDim2.new(0, 4, 0.5, 0)
+	end
+end
+
 function Tab:_setActive(active: boolean)
 	self._selected = active
 	self._page.Visible = active
 
 	if active then
+		-- Subtle seamless slide-in on page open
+		self._page.Position = UDim2.fromOffset(0, 8)
+		Utility.Tween(self._page, { Position = UDim2.fromOffset(0, 0) }, Utility.TweenSmooth)
+
 		self._buttonLabel.FontFace = Theme.Fonts.SemiBold
 		Utility.Tween(self._button, {
 			BackgroundColor3 = Theme.Current.TabActiveBackground,
@@ -262,6 +331,10 @@ function Tab:_setActive(active: boolean)
 			Color = Theme.Current.TabActiveBorder,
 			Transparency = 0,
 		}, Utility.TweenFast)
+		Utility.Tween(self._activePill, {
+			Size = UDim2.fromOffset(3, 16),
+			BackgroundTransparency = 0,
+		}, Utility.TweenSmooth)
 		Utility.Tween(self._buttonLabel, { TextColor3 = Theme.Current.TextPrimary }, Utility.TweenFast)
 		if self._tabIcon then
 			self._tabIcon:SetColor(Theme.Current.TextPrimary, true)
@@ -270,6 +343,10 @@ function Tab:_setActive(active: boolean)
 		self._buttonLabel.FontFace = Theme.Fonts.Medium
 		Utility.Tween(self._button, { BackgroundTransparency = 1 }, Utility.TweenFast)
 		Utility.Tween(self._buttonStroke, { Transparency = 1 }, Utility.TweenFast)
+		Utility.Tween(self._activePill, {
+			Size = UDim2.fromOffset(3, 0),
+			BackgroundTransparency = 1,
+		}, Utility.TweenFast)
 		Utility.Tween(self._buttonLabel, { TextColor3 = Theme.Current.TextSecondary }, Utility.TweenFast)
 		if self._tabIcon then
 			self._tabIcon:SetColor(Theme.Current.TextSecondary, true)
@@ -277,7 +354,48 @@ function Tab:_setActive(active: boolean)
 	end
 end
 
+function Tab:ApplySearch(query: string): boolean
+	local q = string.lower(query or "")
+	if q == "" then
+		self._button.Visible = true
+		for _, sec in ipairs(self._sections) do
+			sec:ApplySearch("")
+		end
+		for _, sr in ipairs(self._splitRows) do
+			sr.row.Visible = true
+		end
+		return true
+	end
+
+	local tabMatches = string.find(string.lower(self.Title), q, 1, true) ~= nil
+		or string.find(string.lower(self.Description), q, 1, true) ~= nil
+
+	local anySectionMatches = false
+	for _, sec in ipairs(self._sections) do
+		local m = sec:ApplySearch(if tabMatches then "" else q)
+		if m then
+			anySectionMatches = true
+		end
+	end
+
+	for _, sr in ipairs(self._splitRows) do
+		local anyVisible = false
+		for _, sec in ipairs(sr.sections) do
+			if sec._root.Visible then
+				anyVisible = true
+				break
+			end
+		end
+		sr.row.Visible = anyVisible
+	end
+
+	local showTab = tabMatches or anySectionMatches
+	self._button.Visible = showTab
+	return showTab
+end
+
 function Tab:SetDescription(text: string)
+	self.Description = text
 	self._pageDesc.Text = text
 	self._pageDesc.Visible = text ~= ""
 end
@@ -288,7 +406,6 @@ function Tab:SetTitle(text: string)
 	self._pageTitle.Text = text
 end
 
--- Explicitly begins a fresh Left/Right two-column row
 function Tab:NewSplitRow()
 	self._orderCounter += 1
 	local row = Utility.Create("Frame", {
@@ -319,7 +436,7 @@ function Tab:NewSplitRow()
 	Utility.Create("UIListLayout", {
 		FillDirection = Enum.FillDirection.Vertical,
 		SortOrder = Enum.SortOrder.LayoutOrder,
-		Padding = UDim.new(0, 14),
+		Padding = UDim.new(0, 16),
 		Parent = leftCol,
 	})
 
@@ -334,19 +451,22 @@ function Tab:NewSplitRow()
 	Utility.Create("UIListLayout", {
 		FillDirection = Enum.FillDirection.Vertical,
 		SortOrder = Enum.SortOrder.LayoutOrder,
-		Padding = UDim.new(0, 14),
+		Padding = UDim.new(0, 16),
 		Parent = rightCol,
 	})
 
-	self._activeSplitRow = {
+	local splitObj = {
 		row = row,
 		left = leftCol,
 		right = rightCol,
 		leftCount = 0,
 		rightCount = 0,
+		sections = {},
 	}
+	self._activeSplitRow = splitObj
+	table.insert(self._splitRows, splitObj)
 
-	return self._activeSplitRow
+	return splitObj
 end
 
 function Tab:AddSection(options: Section.SectionOptions)
@@ -354,7 +474,9 @@ function Tab:AddSection(options: Section.SectionOptions)
 	if side == "Full" then
 		self._activeSplitRow = nil
 		self._orderCounter += 1
-		return Section.new(self._page, options, self._ctx, self._orderCounter)
+		local sec = Section.new(self._page, options, self._ctx, self._orderCounter)
+		table.insert(self._sections, sec)
+		return sec
 	end
 
 	local split = self._activeSplitRow
@@ -364,13 +486,17 @@ function Tab:AddSection(options: Section.SectionOptions)
 
 	assert(split ~= nil, "[luxyX.Tab] Failed to create split row")
 
+	local sec: any
 	if side == "Left" then
 		split.leftCount += 1
-		return Section.new(split.left, options, self._ctx, split.leftCount)
+		sec = Section.new(split.left, options, self._ctx, split.leftCount)
 	else
 		split.rightCount += 1
-		return Section.new(split.right, options, self._ctx, split.rightCount)
+		sec = Section.new(split.right, options, self._ctx, split.rightCount)
 	end
+	table.insert(self._sections, sec)
+	table.insert(split.sections, sec)
+	return sec
 end
 
 return Tab

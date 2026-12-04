@@ -10,10 +10,11 @@ local luxyX = require(ReplicatedStorage:WaitForChild("luxyX"))
 local Window = luxyX:CreateWindow({
 	Title = "luxyX",
 	Badge = "Anime Adventures",
-	Size = UDim2.fromOffset(820, 620),
-	Theme = "Midnight",
+	Subtitle = "v2.0 Noir",
+	Size = UDim2.fromOffset(880, 610),
+	Theme = "Noir",
 	ToggleKey = Enum.KeyCode.RightControl,
-	TabMaxWidth = 102,
+	ShowSearch = true,
 	CloseBehavior = "Hide",
 })
 
@@ -341,7 +342,7 @@ local AppearanceSection = SettingsTab:AddSection({
 AppearanceSection:AddDropdown({
 	Title = "Theme Preset",
 	Values = luxyX:GetThemes(),
-	Default = "Midnight",
+	Default = "Noir",
 	Flag = "SelectedTheme",
 	Tooltip = "Switch the entire UI palette live.",
 	Callback = function(themeName)

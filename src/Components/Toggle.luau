@@ -1,7 +1,8 @@
 --!strict
 --[[
 	luxyX - Components/Toggle.luau
-	Card toggle row with optional (?) tooltip badge and smooth emerald pill switch.
+	v2.0 Monochrome shadcn-style toggle row inside #171717 section cards.
+	ON: Pure crisp #FFFFFF pill with #0A0A0A thumb; OFF: #262626 pill with #A3A3A3 thumb.
 ]]
 
 local ROOT = script.Parent.Parent
@@ -11,6 +12,7 @@ local Theme = require(ROOT.Core.Theme)
 
 export type ToggleOptions = {
 	Title: string,
+	Description: string?,
 	Default: boolean?,
 	Tooltip: string?,
 	Flag: string?,
@@ -23,35 +25,50 @@ Toggle.__index = Toggle
 function Toggle.new(parent: Instance, options: ToggleOptions, ctx: any, layoutOrder: number)
 	local opts = options or {}
 	local initialState = opts.Default == true
+	local hasDesc = opts.Description ~= nil and opts.Description ~= ""
 
 	local card = Utility.Create("TextButton", {
 		Name = "Toggle_" .. (opts.Title or "Toggle"),
-		Size = UDim2.new(1, 0, 0, 44),
+		Size = UDim2.new(1, 0, 0, if hasDesc then 56 else 44),
 		Text = "",
 		LayoutOrder = layoutOrder,
 		ThemeBind = {
-			BackgroundColor3 = "Surface",
+			BackgroundColor3 = "InsetBackground",
 		},
 		Parent = parent,
 	})
-	Utility.Corner(card, 10)
-	Utility.Stroke(card, "SurfaceBorder", 1)
-	Utility.Padding(card, 0, 12, 0, 14)
+	Utility.Corner(card, 9)
+	local cardStroke = Utility.Stroke(card, "InsetBorder", 1)
+	Utility.Padding(card, 0, 12, 0, 13)
 
-	-- Left label + optional (?) tooltip badge
-	local leftGroup = Utility.Create("Frame", {
-		Name = "Left",
-		Size = UDim2.new(1, -54, 1, 0),
+	-- Left Text Stack
+	local leftWrap = Utility.Create("Frame", {
+		Name = "LeftWrap",
+		Size = UDim2.new(1, -56, 1, 0),
 		BackgroundTransparency = 1,
 		Parent = card,
 	})
+	Utility.Create("UIListLayout", {
+		FillDirection = Enum.FillDirection.Vertical,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Padding = UDim.new(0, 2),
+		Parent = leftWrap,
+	})
 
+	local titleRow = Utility.Create("Frame", {
+		Name = "TitleRow",
+		Size = UDim2.new(1, 0, 0, 18),
+		BackgroundTransparency = 1,
+		LayoutOrder = 1,
+		Parent = leftWrap,
+	})
 	Utility.Create("UIListLayout", {
 		FillDirection = Enum.FillDirection.Horizontal,
 		VerticalAlignment = Enum.VerticalAlignment.Center,
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		Padding = UDim.new(0, 6),
-		Parent = leftGroup,
+		Parent = titleRow,
 	})
 
 	local titleLabel = Utility.Create("TextLabel", {
@@ -63,40 +80,57 @@ function Toggle.new(parent: Instance, options: ToggleOptions, ctx: any, layoutOr
 		TextSize = 13,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-		FontFace = Theme.Fonts.SemiBold,
+		FontFace = Theme.Fonts.Medium,
 		LayoutOrder = 1,
 		ThemeBind = {
 			TextColor3 = "TextPrimary",
 		},
-		Parent = leftGroup,
+		Parent = titleRow,
 	})
 
-	-- Clamp title width dynamically so (?) badge never collides with the switch
 	local titleConstraint = Utility.Create("UISizeConstraint", {
-		MaxSize = Vector2.new(260, 44),
+		MaxSize = Vector2.new(240, 18),
 		Parent = titleLabel,
 	})
 
 	local hasTip = opts.Tooltip ~= nil and opts.Tooltip ~= ""
 	local function updateTitleMax()
-		local avail = leftGroup.AbsoluteSize.X - (if hasTip then 24 else 4)
+		local avail = titleRow.AbsoluteSize.X - (if hasTip then 24 else 4)
 		if avail > 40 then
-			titleConstraint.MaxSize = Vector2.new(avail, 44)
+			titleConstraint.MaxSize = Vector2.new(avail, 18)
 		end
 	end
-	ctx.Maid:GiveTask(leftGroup:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateTitleMax))
+	ctx.Maid:GiveTask(titleRow:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateTitleMax))
 	task.defer(updateTitleMax)
 
 	if hasTip then
-		ctx.Tooltip:AttachHelpBadge(leftGroup, opts.Tooltip :: string, 2)
+		ctx.Tooltip:AttachHelpBadge(titleRow, opts.Tooltip :: string, 2)
 	end
 
-	-- Right iOS/macOS style pill toggle track
+	if hasDesc then
+		Utility.Create("TextLabel", {
+			Name = "Description",
+			Size = UDim2.new(1, 0, 0, 14),
+			BackgroundTransparency = 1,
+			Text = opts.Description :: string,
+			TextSize = 11,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			FontFace = Theme.Fonts.Regular,
+			LayoutOrder = 2,
+			ThemeBind = {
+				TextColor3 = "TextMuted",
+			},
+			Parent = leftWrap,
+		})
+	end
+
+	-- Right crisp shadcn-style pill switch (42x22)
 	local track = Utility.Create("Frame", {
 		Name = "SwitchTrack",
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, 0, 0.5, 0),
-		Size = UDim2.fromOffset(40, 22),
+		Size = UDim2.fromOffset(42, 22),
 		BackgroundColor3 = if initialState then Theme.Current.Accent else Theme.Current.ToggleOff,
 		Parent = card,
 	})
@@ -105,11 +139,9 @@ function Toggle.new(parent: Instance, options: ToggleOptions, ctx: any, layoutOr
 	local knob = Utility.Create("Frame", {
 		Name = "Knob",
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, if initialState then 20 else 2, 0.5, 0),
-		Size = UDim2.fromOffset(18, 18),
-		ThemeBind = {
-			BackgroundColor3 = "ToggleKnob",
-		},
+		Position = UDim2.new(0, if initialState then 22 else 3, 0.5, 0),
+		Size = UDim2.fromOffset(16, 16),
+		BackgroundColor3 = if initialState then Theme.Current.ToggleKnobOn else Theme.Current.ToggleKnobOff,
 		Parent = track,
 	})
 	Utility.Pill(knob)
@@ -126,11 +158,13 @@ function Toggle.new(parent: Instance, options: ToggleOptions, ctx: any, layoutOr
 	}, Toggle)
 
 	ctx.Maid:GiveTask(card.MouseEnter:Connect(function()
-		Utility.Tween(card, { BackgroundColor3 = Theme.Current.SurfaceHover }, Utility.TweenFast)
+		Utility.Tween(card, { BackgroundColor3 = Theme.Current.InsetHover }, Utility.TweenFast)
+		Utility.Tween(cardStroke, { Color = Theme.Current.CardBorderHover }, Utility.TweenFast)
 	end))
 
 	ctx.Maid:GiveTask(card.MouseLeave:Connect(function()
-		Utility.Tween(card, { BackgroundColor3 = Theme.Current.Surface }, Utility.TweenFast)
+		Utility.Tween(card, { BackgroundColor3 = Theme.Current.InsetBackground }, Utility.TweenFast)
+		Utility.Tween(cardStroke, { Color = Theme.Current.InsetBorder }, Utility.TweenFast)
 	end))
 
 	ctx.Maid:GiveTask(card.MouseButton1Click:Connect(function()
@@ -139,6 +173,7 @@ function Toggle.new(parent: Instance, options: ToggleOptions, ctx: any, layoutOr
 
 	ctx.Maid:GiveTask(Theme.Changed:Connect(function(palette)
 		track.BackgroundColor3 = if self.Value then palette.Accent else palette.ToggleOff
+		knob.BackgroundColor3 = if self.Value then palette.ToggleKnobOn else palette.ToggleKnobOff
 	end))
 
 	ctx.Maid:GiveTask(self.Changed)
@@ -156,7 +191,8 @@ function Toggle:SetValue(state: boolean, silent: boolean?)
 	}, Utility.TweenFast)
 
 	Utility.Tween(self._knob, {
-		Position = UDim2.new(0, if newVal then 20 else 2, 0.5, 0),
+		Position = UDim2.new(0, if newVal then 22 else 3, 0.5, 0),
+		BackgroundColor3 = if newVal then Theme.Current.ToggleKnobOn else Theme.Current.ToggleKnobOff,
 	}, Utility.TweenSmooth)
 
 	if not silent then

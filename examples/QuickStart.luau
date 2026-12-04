@@ -7,9 +7,9 @@ local luxyX = require(ReplicatedStorage:WaitForChild("luxyX"))
 
 local Window = luxyX:CreateWindow({
 	Title = "MyGame",
-	Badge = "v1.0",
-	Size = UDim2.fromOffset(780, 560),
-	Theme = "Midnight",
+	Badge = "v2.0",
+	Size = UDim2.fromOffset(840, 560),
+	Theme = "Noir",
 	ToggleKey = Enum.KeyCode.RightControl,
 })
 

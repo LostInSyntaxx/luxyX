@@ -1,7 +1,7 @@
 --!strict
 --[[
 	luxyX - Components/InfoCard.luau
-	Status banner / info card with crisp Title + muted wrapped Content text.
+	v2.0 Recessed #0E0E0E info/status card inside #171717 sections with subtle left bar.
 ]]
 
 local ROOT = script.Parent.Parent
@@ -13,6 +13,7 @@ export type InfoCardOptions = {
 	Content: string?,
 	TitleColor: Color3?,
 	ContentColor: Color3?,
+	AccentColor: Color3?,
 	MinHeight: number?,
 }
 
@@ -28,13 +29,31 @@ function InfoCard.new(parent: Instance, options: InfoCardOptions, ctx: any, layo
 		AutomaticSize = Enum.AutomaticSize.Y,
 		LayoutOrder = layoutOrder,
 		ThemeBind = {
-			BackgroundColor3 = "Surface",
+			BackgroundColor3 = "InsetBackground",
 		},
 		Parent = parent,
 	})
-	Utility.Corner(card, 10)
-	Utility.Stroke(card, "SurfaceBorder", 1)
-	Utility.Padding(card, 13, 14, 15, 14)
+	Utility.Corner(card, 9)
+	Utility.Stroke(card, "InsetBorder", 1)
+
+	-- Subtle vertical accent bar on the left edge
+	local accentBar = Utility.Create("Frame", {
+		Name = "AccentBar",
+		Position = UDim2.fromOffset(8, 10),
+		Size = UDim2.new(0, 2, 1, -20),
+		BackgroundColor3 = opts.AccentColor or Theme.Current.CardBorderHover,
+		Parent = card,
+	})
+	Utility.Pill(accentBar)
+
+	local body = Utility.Create("Frame", {
+		Name = "Body",
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		Parent = card,
+	})
+	Utility.Padding(body, 11, 13, 12, 18)
 
 	if opts.MinHeight then
 		Utility.Create("UISizeConstraint", {
@@ -46,21 +65,21 @@ function InfoCard.new(parent: Instance, options: InfoCardOptions, ctx: any, layo
 	Utility.Create("UIListLayout", {
 		FillDirection = Enum.FillDirection.Vertical,
 		SortOrder = Enum.SortOrder.LayoutOrder,
-		Padding = UDim.new(0, 4),
-		Parent = card,
+		Padding = UDim.new(0, 3),
+		Parent = body,
 	})
 
 	local titleLabel = Utility.Create("TextLabel", {
 		Name = "Title",
-		Size = UDim2.new(1, 0, 0, 18),
+		Size = UDim2.new(1, 0, 0, 16),
 		BackgroundTransparency = 1,
 		Text = opts.Title or "Status",
-		TextSize = 13,
+		TextSize = 12,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		FontFace = Theme.Fonts.SemiBold,
 		LayoutOrder = 1,
 		TextColor3 = opts.TitleColor or Theme.Current.TextPrimary,
-		Parent = card,
+		Parent = body,
 	})
 
 	local contentLabel = Utility.Create("TextLabel", {
@@ -75,15 +94,17 @@ function InfoCard.new(parent: Instance, options: InfoCardOptions, ctx: any, layo
 		FontFace = Theme.Fonts.Regular,
 		LayoutOrder = 2,
 		TextColor3 = opts.ContentColor or Theme.Current.TextSecondary,
-		Parent = card,
+		Parent = body,
 	})
 
 	local self = setmetatable({
 		_frame = card,
+		_accentBar = accentBar,
 		_titleLabel = titleLabel,
 		_contentLabel = contentLabel,
 		_customTitleColor = opts.TitleColor,
 		_customContentColor = opts.ContentColor,
+		_customAccentColor = opts.AccentColor,
 	}, InfoCard)
 
 	ctx.Maid:GiveTask(Theme.Changed:Connect(function(palette)
@@ -92,6 +113,9 @@ function InfoCard.new(parent: Instance, options: InfoCardOptions, ctx: any, layo
 		end
 		if self._customContentColor == nil then
 			contentLabel.TextColor3 = palette.TextSecondary
+		end
+		if self._customAccentColor == nil then
+			accentBar.BackgroundColor3 = palette.CardBorderHover
 		end
 	end))
 
@@ -114,6 +138,11 @@ end
 function InfoCard:SetContentColor(color: Color3?)
 	self._customContentColor = color
 	self._contentLabel.TextColor3 = color or Theme.Current.TextSecondary
+end
+
+function InfoCard:SetAccentColor(color: Color3?)
+	self._customAccentColor = color
+	self._accentBar.BackgroundColor3 = color or Theme.Current.CardBorderHover
 end
 
 return InfoCard
