@@ -1,4 +1,4 @@
-local LIBRARY_URL = "https://raw.githubusercontent.com/LostInSyntaxx/luxyX/refs/heads/main/dist/main.lua"
+local LIBRARY_URL = "https://raw.githubusercontent.com/LostInSyntaxx/luxyX/refs/heads/main/dist/main.lua?v=" .. tostring(os.time())
 
 local luxyX = loadstring(game:HttpGet(LIBRARY_URL))()
 

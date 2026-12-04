@@ -33,6 +33,7 @@ export type WindowOptions = {
 	ToggleKey: Enum.KeyCode?,
 	TabMaxWidth: number?,
 	CloseBehavior: ("Hide" | "Destroy")?,
+	DestroyExisting: boolean?,
 	Parent: Instance?,
 	OnClose: (() -> ())?,
 }
@@ -53,9 +54,19 @@ function Window.new(options: WindowOptions, library: any)
 
 	local maid = Signal.newMaid()
 	local guiParent = Utility.GetSafeGuiParent(opts.Parent)
+	local guiName = "luxyX_" .. (opts.Title or "Window")
+
+	-- Automatically remove previous instance of the same window when re-executing
+	if opts.DestroyExisting ~= false then
+		for _, child in ipairs(guiParent:GetChildren()) do
+			if child.Name == guiName and child:IsA("ScreenGui") then
+				child:Destroy()
+			end
+		end
+	end
 
 	local screenGui = Utility.Create("ScreenGui", {
-		Name = "luxyX_" .. (opts.Title or "Window"),
+		Name = guiName,
 		ResetOnSpawn = false,
 		IgnoreGuiInset = true,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
