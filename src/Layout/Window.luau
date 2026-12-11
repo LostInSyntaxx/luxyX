@@ -23,7 +23,8 @@ export type WindowOptions = {
 	Badge: string?,
 	Subtitle: string?,
 	FooterText: string?,
-	LogoIcon: (string | number)?,
+	Logo: (string | number | boolean)?,
+	LogoIcon: (string | number | boolean)?,
 	Size: UDim2?,
 	MinSize: Vector2?,
 	MaxSize: Vector2?,
@@ -41,6 +42,22 @@ export type WindowOptions = {
 local TOPBAR_HEIGHT = 56
 local FOOTER_HEIGHT = 46
 local SIDEBAR_COLLAPSED_WIDTH = 62
+local DEFAULT_LOGO_ASSET = "rbxassetid://126529369233577"
+
+local function resolveLogoAsset(logo: (string | number | boolean)?): string?
+	if type(logo) == "number" then
+		return "rbxassetid://" .. tostring(logo)
+	end
+	if type(logo) == "string" then
+		if logo:match("^rbxassetid://") or logo:match("^rbxthumb://") or logo:match("^rbxasset://") then
+			return logo
+		end
+		if logo:match("^%d+$") then
+			return "rbxassetid://" .. logo
+		end
+	end
+	return nil
+end
 
 local Window = {}
 Window.__index = Window
@@ -170,42 +187,69 @@ function Window.new(options: WindowOptions, library: any)
 		Parent = sidebarHeader,
 	})
 
-	-- Signature High-Contrast White Square Brand Mark
-	local logoMark = Utility.Create("Frame", {
-		Name = "LogoMark",
-		Size = UDim2.fromOffset(28, 28),
-		LayoutOrder = 1,
-		ThemeBind = {
-			BackgroundColor3 = "ButtonBackground",
-		},
-		Parent = sidebarHeader,
-	})
-	Utility.Corner(logoMark, 8)
+	-- Brand Logo Mark (defaults to luxyX emblem image, supports custom assetId, procedural icon, or `Logo = false` letter badge)
+	local logoOption: (string | number | boolean)? = if opts.Logo ~= nil then opts.Logo else opts.LogoIcon
+	if logoOption == nil then
+		logoOption = DEFAULT_LOGO_ASSET
+	end
+	local logoAsset = resolveLogoAsset(logoOption)
 
+	local logoMark: Frame
 	local logoIconHandle: Icons.IconHandle? = nil
 	local logoLetter: TextLabel? = nil
-	if opts.LogoIcon then
-		logoIconHandle = Icons.Create(opts.LogoIcon, 15, Theme.Current.ButtonText, logoMark)
-		logoIconHandle.Container.AnchorPoint = Vector2.new(0.5, 0.5)
-		logoIconHandle.Container.Position = UDim2.fromScale(0.5, 0.5)
-	else
-		local firstChar = string.upper(string.sub(titleText, 1, 1))
-		logoLetter = Utility.Create("TextLabel", {
+
+	if logoAsset then
+		logoMark = Utility.Create("Frame", {
+			Name = "LogoMark",
+			Size = UDim2.fromOffset(32, 32),
+			BackgroundTransparency = 1,
+			LayoutOrder = 1,
+			Parent = sidebarHeader,
+		})
+		Utility.Create("ImageLabel", {
+			Name = "LogoImage",
 			Size = UDim2.fromScale(1, 1),
 			BackgroundTransparency = 1,
-			Text = if firstChar ~= "" then firstChar else "L",
-			TextSize = 14,
-			FontFace = Theme.Fonts.ExtraBold,
-			ThemeBind = {
-				TextColor3 = "ButtonText",
-			},
+			Image = logoAsset,
+			ImageColor3 = Color3.fromRGB(255, 255, 255),
+			ScaleType = Enum.ScaleType.Fit,
 			Parent = logoMark,
 		})
+	else
+		logoMark = Utility.Create("Frame", {
+			Name = "LogoMark",
+			Size = UDim2.fromOffset(28, 28),
+			LayoutOrder = 1,
+			ThemeBind = {
+				BackgroundColor3 = "ButtonBackground",
+			},
+			Parent = sidebarHeader,
+		})
+		Utility.Corner(logoMark, 8)
+
+		if type(logoOption) == "string" and logoOption ~= "" then
+			logoIconHandle = Icons.Create(logoOption, 15, Theme.Current.ButtonText, logoMark)
+			logoIconHandle.Container.AnchorPoint = Vector2.new(0.5, 0.5)
+			logoIconHandle.Container.Position = UDim2.fromScale(0.5, 0.5)
+		else
+			local firstChar = string.upper(string.sub(titleText, 1, 1))
+			logoLetter = Utility.Create("TextLabel", {
+				Size = UDim2.fromScale(1, 1),
+				BackgroundTransparency = 1,
+				Text = if firstChar ~= "" then firstChar else "L",
+				TextSize = 14,
+				FontFace = Theme.Fonts.ExtraBold,
+				ThemeBind = {
+					TextColor3 = "ButtonText",
+				},
+				Parent = logoMark,
+			})
+		end
 	end
 
 	local brandTextStack = Utility.Create("Frame", {
 		Name = "BrandText",
-		Size = UDim2.new(1, -40, 1, 0),
+		Size = UDim2.new(1, if logoAsset then -44 else -40, 1, 0),
 		BackgroundTransparency = 1,
 		LayoutOrder = 2,
 		Parent = sidebarHeader,
@@ -685,27 +729,58 @@ function Window.new(options: WindowOptions, library: any)
 		Parent = dockLeft,
 	})
 
-	local dockBadge = Utility.Create("Frame", {
-		Size = UDim2.fromOffset(22, 22),
-		LayoutOrder = 1,
-		ZIndex = 121,
-		ThemeBind = { BackgroundColor3 = "ButtonBackground" },
-		Parent = dockLeft,
-	})
-	Utility.Corner(dockBadge, 6)
-	Utility.Create("TextLabel", {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		Text = string.upper(string.sub(titleText, 1, 1)),
-		TextSize = 11,
-		FontFace = Theme.Fonts.ExtraBold,
-		ZIndex = 122,
-		ThemeBind = { TextColor3 = "ButtonText" },
-		Parent = dockBadge,
-	})
+	local dockIconHandle: Icons.IconHandle? = nil
+	local dockLogoLetter: TextLabel? = nil
+	if logoAsset then
+		local dockBadge = Utility.Create("Frame", {
+			Name = "DockLogo",
+			Size = UDim2.fromOffset(26, 26),
+			BackgroundTransparency = 1,
+			LayoutOrder = 1,
+			ZIndex = 121,
+			Parent = dockLeft,
+		})
+		Utility.Create("ImageLabel", {
+			Name = "LogoImage",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Image = logoAsset,
+			ImageColor3 = Color3.fromRGB(255, 255, 255),
+			ScaleType = Enum.ScaleType.Fit,
+			ZIndex = 122,
+			Parent = dockBadge,
+		})
+	else
+		local dockBadge = Utility.Create("Frame", {
+			Size = UDim2.fromOffset(22, 22),
+			LayoutOrder = 1,
+			ZIndex = 121,
+			ThemeBind = { BackgroundColor3 = "ButtonBackground" },
+			Parent = dockLeft,
+		})
+		Utility.Corner(dockBadge, 6)
+		if type(logoOption) == "string" and logoOption ~= "" then
+			dockIconHandle = Icons.Create(logoOption, 12, Theme.Current.ButtonText, dockBadge)
+			dockIconHandle.Container.AnchorPoint = Vector2.new(0.5, 0.5)
+			dockIconHandle.Container.Position = UDim2.fromScale(0.5, 0.5)
+			dockIconHandle.Container.ZIndex = 122
+		else
+			local firstChar = string.upper(string.sub(titleText, 1, 1))
+			dockLogoLetter = Utility.Create("TextLabel", {
+				Size = UDim2.fromScale(1, 1),
+				BackgroundTransparency = 1,
+				Text = if firstChar ~= "" then firstChar else "L",
+				TextSize = 11,
+				FontFace = Theme.Fonts.ExtraBold,
+				ZIndex = 122,
+				ThemeBind = { TextColor3 = "ButtonText" },
+				Parent = dockBadge,
+			})
+		end
+	end
 
 	local dockTitle = Utility.Create("TextLabel", {
-		Size = UDim2.new(1, -30, 1, 0),
+		Size = UDim2.new(1, if logoAsset then -34 else -30, 1, 0),
 		BackgroundTransparency = 1,
 		Text = titleText,
 		TextSize = 13,
@@ -772,6 +847,9 @@ function Window.new(options: WindowOptions, library: any)
 		if logoIconHandle then
 			logoIconHandle:SetColor(palette.ButtonText, false)
 		end
+		if dockIconHandle then
+			dockIconHandle:SetColor(palette.ButtonText, false)
+		end
 	end))
 
 	local self = setmetatable({
@@ -822,6 +900,7 @@ function Window.new(options: WindowOptions, library: any)
 		_tabMaxWidth = opts.TabMaxWidth,
 		_library = library,
 		_logoLetter = logoLetter,
+		_dockLogoLetter = dockLogoLetter,
 		_footerLabel = footerLabel,
 	}, Window)
 
@@ -1057,8 +1136,13 @@ function Window:SetTitle(title: string)
 	self._titleLabel.Text = title
 	self._crumbBrand.Text = title
 	self._dockTitle.Text = title
+	local firstChar = string.upper(string.sub(title, 1, 1))
+	local letter = if firstChar ~= "" then firstChar else "L"
 	if self._logoLetter then
-		self._logoLetter.Text = string.upper(string.sub(title, 1, 1))
+		self._logoLetter.Text = letter
+	end
+	if self._dockLogoLetter then
+		self._dockLogoLetter.Text = letter
 	end
 end
 
