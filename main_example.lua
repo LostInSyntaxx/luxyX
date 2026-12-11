@@ -4,10 +4,7 @@ local luxyX = loadstring(game:HttpGet(LIBRARY_URL))()
 
 local Window = luxyX:CreateWindow({
 	Title = "luxyX",
-<<<<<<< HEAD
-=======
 	Badge = "test",
->>>>>>> cbef1697eea922170bbd338748cc3cd2f606891d
 	Subtitle = "v2.0 Noir",
 	Size = UDim2.fromOffset(920, 620),
 	Icon = "rbxassetid://90648037817552",
