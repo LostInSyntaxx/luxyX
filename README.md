@@ -1,5 +1,7 @@
 <p align="center">
-  <img src="assets/banner.jpg" alt="luxyX — Monochrome Roblox UI Library" width="100%" />
+  <a href="https://luxyx-docs.pages.dev/">
+    <img src="assets/banner.jpg" alt="luxyX — Monochrome Roblox UI Library" width="100%" />
+  </a>
 </p>
 
 A modern, monochrome open-source **Roblox Luau UI Library** engineered for speed, clarity, and zero external asset dependencies.
@@ -14,8 +16,9 @@ A modern, monochrome open-source **Roblox Luau UI Library** engineered for speed
 
 ## Links
 
-- [Documentation](docs) — Full interactive Next.js docs site (`cd docs && bun install && bun run dev`)
-- [Installation](docs/src/data/docs.ts) — Load via `loadstring`, Roblox Studio `ModuleScript`, or Rojo
+- [Documentation](https://luxyx-docs.pages.dev/docs) — Official **luxyX** documentation website ([luxyx-docs.pages.dev](https://luxyx-docs.pages.dev/))
+- [Installation](https://luxyx-docs.pages.dev/docs/installation) — Load via `loadstring`, Roblox Studio `ModuleScript`, or Rojo
+- [Overview Dashboard](https://luxyx-docs.pages.dev/docs/overview) — Live FPS, Ping sparklines, Map banner & Roblox Avatar
 - [Library](dist/main.lua)
   ```lua
   local luxyX = loadstring(game:HttpGet('https://raw.githubusercontent.com/LostInSyntaxx/luxyX/refs/heads/main/dist/main.lua'))()
