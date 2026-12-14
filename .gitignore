@@ -16,3 +16,8 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Next.js Docs build & dependencies
+docs/node_modules/
+docs/.next/
+docs/out/
