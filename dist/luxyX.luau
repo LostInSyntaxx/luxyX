@@ -3735,12 +3735,14 @@ end
 __modules["Components/Overview"] = function()
 	--[[
 		luxyX - Components/Overview.luau
-		v2.0 Live Player & Session Overview dashboard component:
-		- LocalPlayer Roblox Avatar headshot with online status dot, DisplayName & @Username
-		- Live FPS counter (RunService.RenderStepped) with color-coded health status
-		- Live Ping counter (Stats / GetNetworkPing) in ms with color-coded health status
-		- Live Map / Place Name resolved via MarketplaceService:GetProductInfo(game.PlaceId)
-		- Optional live session uptime badge and server player count card
+		v2.0 Bento Dashboard Overview component:
+		- Row 1: Hero Welcome Banner ("<BRAND> / OVERVIEW", "Welcome back, <Player>", watermark emblem)
+		- Row 2 (2-Col):
+		    Left  -> Player Profile (Roblox Avatar headshot, DisplayName, @Username, live character status bar)
+		    Right -> Current Experience (16:9 Roblox Place thumbnail banner, floating status badge, Map Name & subtitle)
+		- Row 3 (2-Col):
+		    Left  -> This Session (live Session Time MM:SS & Server Players count)
+		    Right -> Live Performance (live FPS & Ping in ms with 20-bar rolling sparkline graphs)
 	]]
 
 	local Players = game:GetService("Players")
@@ -3750,31 +3752,39 @@ __modules["Components/Overview"] = function()
 
 	local Utility = __require("Core/Utility")
 	local Theme = __require("Core/Theme")
-	local Icons = __require("Core/Icons")
 
 	type OverviewOptions = {
+		BrandText: string?,
+		Greeting: string?,
+		BannerLogo: (string | number | boolean)?,
 		MapName: string?,
+		ExperienceBadge: string?,
+		ExperienceSubtitle: string?,
+		BannerImage: string?,
+		StatusText: string?,
 		UpdateInterval: number?,
-		ShowUptime: boolean?,
-		ShowPlayers: boolean?,
-		ShowUserId: boolean?,
-		AvatarShape: ("Circle" | "Rounded")?,
 		ThumbnailType: Enum.ThumbnailType?,
+		NestedInSection: boolean?,
 	}
+
+	local DEFAULT_BANNER_LOGO = "rbxassetid://126529369233577"
+	local SPARKLINE_BARS = 18
 
 	local Overview = {}
 	Overview.__index = Overview
 
-	local function formatUptime(seconds: number): string
+	local function formatSessionTime(seconds: number): string
 		local total = math.max(0, math.floor(seconds))
 		local h = math.floor(total / 3600)
 		local m = math.floor((total % 3600) / 60)
 		local s = total % 60
-		return string.format("%02d:%02d:%02d", h, m, s)
+		if h > 0 then
+			return string.format("%02d:%02d:%02d", h, m, s)
+		end
+		return string.format("%02d:%02d", m, s)
 	end
 
 	local function readPingMs(localPlayer: Player?): number
-		-- Primary: Stats.Network.ServerStatsItem["Data Ping"] (returns ms directly)
 		local okStats, statsPing = pcall(function()
 			local network = StatsService:FindFirstChild("Network")
 			if network then
@@ -3792,7 +3802,6 @@ __modules["Components/Overview"] = function()
 			return math.round(statsPing)
 		end
 
-		-- Fallback: Player:GetNetworkPing() (returns seconds)
 		if localPlayer then
 			local okPlayer, netPing = pcall(function()
 				return localPlayer:GetNetworkPing() * 1000
@@ -3832,23 +3841,101 @@ __modules["Components/Overview"] = function()
 		return "AvatarHeadShot"
 	end
 
+	local function resolveAsset(val: (string | number | boolean)?): string?
+		if val == false then
+			return nil
+		end
+		if type(val) == "number" then
+			return "rbxassetid://" .. tostring(val)
+		end
+		if type(val) == "string" and val ~= "" then
+			if val:match("^rbxassetid://") or val:match("^rbxthumb://") or val:match("^rbxasset://") then
+				return val
+			end
+			if val:match("^%d+$") then
+				return "rbxassetid://" .. val
+			end
+		end
+		return DEFAULT_BANNER_LOGO
+	end
+
+	local function buildSparkline(parent: Instance, barCount: number): { Frame }
+		local holder = Utility.Create("Frame", {
+			Name = "Sparkline",
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.new(0, 0, 1, 0),
+			Size = UDim2.new(1, 0, 0, 18),
+			BackgroundTransparency = 1,
+			Parent = parent,
+		})
+
+		Utility.Create("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Left,
+			VerticalAlignment = Enum.VerticalAlignment.Bottom,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, 2),
+			Parent = holder,
+		})
+
+		local bars: { Frame } = {}
+		local barScaleW = 1 / barCount
+		local barOffsetW = -2
+
+		for i = 1, barCount do
+			local bar = Utility.Create("Frame", {
+				Name = "Bar_" .. tostring(i),
+				Size = UDim2.new(barScaleW, barOffsetW, 0, 2),
+				BackgroundTransparency = 0.55,
+				LayoutOrder = i,
+				ThemeBind = {
+					BackgroundColor3 = "CardBorderHover",
+				},
+				Parent = holder,
+			})
+			Utility.Corner(bar, 2)
+			pcall(function()
+				local flex = Instance.new("UIFlexItem")
+				flex.FlexMode = Enum.UIFlexMode.Fill
+				flex.Parent = bar
+			end)
+			table.insert(bars, bar)
+		end
+
+		return bars
+	end
+
 	function Overview.new(parent: Instance, options: OverviewOptions?, ctx: any, layoutOrder: number)
 		local opts = options or {}
-		local updateInterval = math.max(0.2, opts.UpdateInterval or 0.5)
-		local showUptime = if opts.ShowUptime == nil then true else opts.ShowUptime
-		local showPlayers = if opts.ShowPlayers == nil then false else opts.ShowPlayers
-		local showUserId = if opts.ShowUserId == nil then true else opts.ShowUserId
-		local avatarCircle = (opts.AvatarShape or "Circle") == "Circle"
+		local updateInterval = math.max(0.25, opts.UpdateInterval or 0.5)
 		local thumbType = opts.ThumbnailType or Enum.ThumbnailType.HeadShot
+		local nested = opts.NestedInSection == true
+
+		local cardBgKey = if nested then "InsetBackground" else "Surface"
+		local cardHoverKey = if nested then "InsetHover" else "SurfaceHover"
+		local cardBorderKey = if nested then "InsetBorder" else "SurfaceBorder"
+		local innerBgKey = if nested then "WindowBackground" else "InsetBackground"
+		local innerBorderKey = if nested then "SurfaceBorder" else "InsetBorder"
 
 		local localPlayer = Players.LocalPlayer
 		local userId = if localPlayer then localPlayer.UserId else 0
 		local displayName = if localPlayer then localPlayer.DisplayName else "Player"
-		local username = if localPlayer then localPlayer.Name else "Unknown"
+		local username = if localPlayer then localPlayer.Name else "Player"
 		local initialMapName = opts.MapName or (if game.PlaceId == 0 then game.Name else "Loading...")
+		local defaultSubtitle = if game.PlaceId > 0
+			then string.format("PlaceId %d  ·  Active", game.PlaceId)
+			else "Local Studio Session"
+
+		local brandText = opts.BrandText
+		if not brandText or brandText == "" then
+			local winTitle = if ctx and ctx.Window and ctx.Window._titleLabel
+				then ctx.Window._titleLabel.Text
+				else "luxyX"
+			brandText = string.upper(winTitle) .. " / OVERVIEW"
+		end
 
 		local container = Utility.Create("Frame", {
-			Name = "Overview",
+			Name = "OverviewDashboard",
 			Size = UDim2.new(1, 0, 0, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
 			BackgroundTransparency = 1,
@@ -3859,43 +3946,221 @@ __modules["Components/Overview"] = function()
 		Utility.Create("UIListLayout", {
 			FillDirection = Enum.FillDirection.Vertical,
 			SortOrder = Enum.SortOrder.LayoutOrder,
-			Padding = UDim.new(0, 10),
+			Padding = UDim.new(0, 12),
 			Parent = container,
 		})
 
+		local function attachHover(card: Frame, stroke: UIStroke)
+			ctx.Maid:GiveTask(card.MouseEnter:Connect(function()
+				Utility.Tween(card, { BackgroundColor3 = (Theme.Current :: any)[cardHoverKey] }, Utility.TweenFast)
+				Utility.Tween(stroke, { Color = Theme.Current.CardBorderHover }, Utility.TweenFast)
+			end))
+			ctx.Maid:GiveTask(card.MouseLeave:Connect(function()
+				Utility.Tween(card, { BackgroundColor3 = (Theme.Current :: any)[cardBgKey] }, Utility.TweenFast)
+				Utility.Tween(stroke, { Color = (Theme.Current :: any)[cardBorderKey] }, Utility.TweenFast)
+			end))
+		end
+
 		-- ========================================================================
-		-- 1. PROFILE BANNER CARD (Roblox Avatar + DisplayName + @Username + Uptime)
+		-- ROW 1: HERO WELCOME BANNER
 		-- ========================================================================
-		local profileCard = Utility.Create("Frame", {
-			Name = "ProfileCard",
-			Size = UDim2.new(1, 0, 0, 82),
+		local heroCard = Utility.Create("Frame", {
+			Name = "HeroBanner",
+			Size = UDim2.new(1, 0, 0, 108),
+			ClipsDescendants = true,
 			LayoutOrder = 1,
 			ThemeBind = {
-				BackgroundColor3 = "InsetBackground",
+				BackgroundColor3 = cardBgKey,
 			},
 			Parent = container,
 		})
-		Utility.Corner(profileCard, 10)
-		local profileStroke = Utility.Stroke(profileCard, "InsetBorder", 1)
-		Utility.Padding(profileCard, 12, 14, 12, 14)
+		Utility.Corner(heroCard, 12)
+		local heroStroke = Utility.Stroke(heroCard, cardBorderKey, 1)
 
-		-- Avatar Wrapper
-		local avatarWrap = Utility.Create("Frame", {
-			Name = "AvatarWrap",
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 0, 0.5, 0),
-			Size = UDim2.fromOffset(56, 56),
+		-- Subtle accent sheen gradient across the hero card
+		local heroSheen = Utility.Create("Frame", {
+			Name = "AccentSheen",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = Theme.Current.Accent,
+			BackgroundTransparency = 0.90,
+			ZIndex = 1,
+			Parent = heroCard,
+		})
+		Utility.Corner(heroSheen, 12)
+		Utility.Create("UIGradient", {
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+				ColorSequenceKeypoint.new(0.65, Color3.fromRGB(255, 255, 255)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255)),
+			}),
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.15),
+				NumberSequenceKeypoint.new(0.55, 0.65),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+			Rotation = 12,
+			Parent = heroSheen,
+		})
+
+		-- Decorative watermark emblem on the right side
+		local bannerLogoAsset = resolveAsset(opts.BannerLogo)
+		local heroWatermark: ImageLabel? = nil
+		if bannerLogoAsset then
+			heroWatermark = Utility.Create("ImageLabel", {
+				Name = "Watermark",
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -6, 0.5, 2),
+				Size = UDim2.fromOffset(118, 118),
+				BackgroundTransparency = 1,
+				Image = bannerLogoAsset,
+				ImageColor3 = Theme.Current.Accent,
+				ImageTransparency = 0.65,
+				ScaleType = Enum.ScaleType.Fit,
+				ZIndex = 2,
+				Parent = heroCard,
+			})
+		end
+
+		local heroContent = Utility.Create("Frame", {
+			Name = "HeroContent",
+			Size = UDim2.new(1, -130, 1, 0),
+			BackgroundTransparency = 1,
+			ZIndex = 3,
+			Parent = heroCard,
+		})
+		Utility.Padding(heroContent, 16, 18, 16, 20)
+		Utility.Create("UIListLayout", {
+			FillDirection = Enum.FillDirection.Vertical,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, 3),
+			Parent = heroContent,
+		})
+
+		Utility.Create("TextLabel", {
+			Name = "BrandEyebrow",
+			Size = UDim2.new(1, 0, 0, 14),
+			BackgroundTransparency = 1,
+			Text = brandText,
+			TextSize = 10,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			FontFace = Theme.Fonts.SemiBold,
+			LayoutOrder = 1,
 			ThemeBind = {
-				BackgroundColor3 = "Surface",
+				TextColor3 = "TextSecondary",
+			},
+			Parent = heroContent,
+		})
+
+		Utility.Create("TextLabel", {
+			Name = "Greeting",
+			Size = UDim2.new(1, 0, 0, 18),
+			BackgroundTransparency = 1,
+			Text = opts.Greeting or "Welcome back,",
+			TextSize = 13,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			FontFace = Theme.Fonts.Medium,
+			LayoutOrder = 2,
+			ThemeBind = {
+				TextColor3 = "TextSecondary",
+			},
+			Parent = heroContent,
+		})
+
+		local heroPlayerName = Utility.Create("TextLabel", {
+			Name = "HeroPlayerName",
+			Size = UDim2.new(1, 0, 0, 32),
+			BackgroundTransparency = 1,
+			Text = displayName,
+			TextSize = 26,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			FontFace = Theme.Fonts.ExtraBold,
+			LayoutOrder = 3,
+			ThemeBind = {
+				TextColor3 = "Accent",
+			},
+			Parent = heroContent,
+		})
+
+		-- ========================================================================
+		-- ROW 2: PLAYER PROFILE (LEFT) + CURRENT EXPERIENCE / MAP (RIGHT)
+		-- ========================================================================
+		local gap = 12
+		local halfOffset = -math.ceil(gap / 2)
+
+		local row2 = Utility.Create("Frame", {
+			Name = "Row2_ProfileAndMap",
+			Size = UDim2.new(1, 0, 0, 180),
+			BackgroundTransparency = 1,
+			LayoutOrder = 2,
+			Parent = container,
+		})
+		Utility.Create("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, gap),
+			Parent = row2,
+		})
+
+		-- --- LEFT CARD: PLAYER PROFILE ---
+		local profileCard = Utility.Create("Frame", {
+			Name = "PlayerProfileCard",
+			Size = UDim2.new(0.5, halfOffset, 1, 0),
+			LayoutOrder = 1,
+			ThemeBind = {
+				BackgroundColor3 = cardBgKey,
+			},
+			Parent = row2,
+		})
+		Utility.Corner(profileCard, 12)
+		local profileStroke = Utility.Stroke(profileCard, cardBorderKey, 1)
+		Utility.Padding(profileCard, 14, 16, 14, 16)
+		pcall(function()
+			local flex = Instance.new("UIFlexItem")
+			flex.FlexMode = Enum.UIFlexMode.Fill
+			flex.Parent = profileCard
+		end)
+		attachHover(profileCard, profileStroke)
+
+		Utility.Create("TextLabel", {
+			Name = "CardHeader",
+			Size = UDim2.new(1, 0, 0, 15),
+			BackgroundTransparency = 1,
+			Text = "PLAYER PROFILE",
+			TextSize = 10,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			FontFace = Theme.Fonts.SemiBold,
+			ThemeBind = {
+				TextColor3 = "TextSecondary",
 			},
 			Parent = profileCard,
 		})
-		if avatarCircle then
-			Utility.Pill(avatarWrap)
-		else
-			Utility.Corner(avatarWrap, 12)
-		end
-		Utility.Stroke(avatarWrap, "CardBorder", 1.5)
+
+		-- Avatar + Names Row
+		local profileMiddle = Utility.Create("Frame", {
+			Name = "ProfileMiddle",
+			Position = UDim2.fromOffset(0, 28),
+			Size = UDim2.new(1, 0, 0, 62),
+			BackgroundTransparency = 1,
+			Parent = profileCard,
+		})
+
+		local avatarFrame = Utility.Create("Frame", {
+			Name = "AvatarFrame",
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 0, 0.5, 0),
+			Size = UDim2.fromOffset(58, 58),
+			ThemeBind = {
+				BackgroundColor3 = innerBgKey,
+			},
+			Parent = profileMiddle,
+		})
+		Utility.Corner(avatarFrame, 10)
+		Utility.Stroke(avatarFrame, innerBorderKey, 1)
 
 		local avatarImage = Utility.Create("ImageLabel", {
 			Name = "AvatarImage",
@@ -3905,85 +4170,229 @@ __modules["Components/Overview"] = function()
 				then string.format("rbxthumb://type=%s&id=%d&w=150&h=150", thumbnailTypeToRbxThumb(thumbType), userId)
 				else "",
 			ScaleType = Enum.ScaleType.Crop,
-			Parent = avatarWrap,
+			Parent = avatarFrame,
 		})
-		if avatarCircle then
-			Utility.Pill(avatarImage)
-		else
-			Utility.Corner(avatarImage, 12)
-		end
+		Utility.Corner(avatarImage, 10)
 
-		-- Online status indicator dot on Avatar bottom-right
-		local onlineRing = Utility.Create("Frame", {
-			Name = "OnlineRing",
-			AnchorPoint = Vector2.new(1, 1),
-			Position = UDim2.new(1, 2, 1, 2),
-			Size = UDim2.fromOffset(14, 14),
-			ZIndex = 3,
-			ThemeBind = {
-				BackgroundColor3 = "InsetBackground",
-			},
-			Parent = avatarWrap,
-		})
-		Utility.Pill(onlineRing)
-
-		local onlineDot = Utility.Create("Frame", {
-			Name = "Dot",
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(8, 8),
-			ZIndex = 4,
-			ThemeBind = {
-				BackgroundColor3 = "Success",
-			},
-			Parent = onlineRing,
-		})
-		Utility.Pill(onlineDot)
-
-		-- Profile Text Info Stack (middle)
-		local rightReserve = if showUptime then 116 else 0
-		local infoStack = Utility.Create("Frame", {
-			Name = "InfoStack",
+		local profileTextStack = Utility.Create("Frame", {
+			Name = "ProfileText",
 			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 70, 0.5, 0),
-			Size = UDim2.new(1, -(70 + rightReserve), 0, 52),
+			Position = UDim2.new(0, 72, 0.5, 0),
+			Size = UDim2.new(1, -72, 0, 44),
 			BackgroundTransparency = 1,
-			Parent = profileCard,
+			Parent = profileMiddle,
 		})
 		Utility.Create("UIListLayout", {
 			FillDirection = Enum.FillDirection.Vertical,
 			VerticalAlignment = Enum.VerticalAlignment.Center,
 			SortOrder = Enum.SortOrder.LayoutOrder,
-			Padding = UDim.new(0, 2),
-			Parent = infoStack,
+			Padding = UDim.new(0, 3),
+			Parent = profileTextStack,
 		})
 
-		local displayNameLabel = Utility.Create("TextLabel", {
+		local profileDisplayLabel = Utility.Create("TextLabel", {
 			Name = "DisplayName",
 			Size = UDim2.new(1, 0, 0, 20),
 			BackgroundTransparency = 1,
 			Text = displayName,
-			TextSize = 15,
+			TextSize = 16,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			FontFace = Theme.Fonts.Bold,
 			LayoutOrder = 1,
 			ThemeBind = {
-				TextColor3 = "TextPrimary",
+				TextColor3 = "Accent",
 			},
-			Parent = infoStack,
+			Parent = profileTextStack,
 		})
 
-		local handleText = "@" .. username
-		if showUserId and userId > 0 then
-			handleText = string.format("@%s  •  ID %d", username, userId)
-		end
-
-		local usernameLabel = Utility.Create("TextLabel", {
+		local profileUserLabel = Utility.Create("TextLabel", {
 			Name = "Username",
-			Size = UDim2.new(1, 0, 0, 15),
+			Size = UDim2.new(1, 0, 0, 16),
 			BackgroundTransparency = 1,
-			Text = handleText,
+			Text = "@" .. username,
+			TextSize = 12,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			FontFace = Theme.Fonts.Medium,
+			LayoutOrder = 2,
+			ThemeBind = {
+				TextColor3 = "TextSecondary",
+			},
+			Parent = profileTextStack,
+		})
+
+		-- Bottom Character Ready Status Bar
+		local statusBar = Utility.Create("Frame", {
+			Name = "StatusBar",
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.new(0, 0, 1, 0),
+			Size = UDim2.new(1, 0, 0, 34),
+			ThemeBind = {
+				BackgroundColor3 = innerBgKey,
+			},
+			Parent = profileCard,
+		})
+		Utility.Corner(statusBar, 8)
+		Utility.Stroke(statusBar, innerBorderKey, 1)
+		Utility.Padding(statusBar, 0, 12, 0, 12)
+
+		local statusDot = Utility.Create("Frame", {
+			Name = "StatusDot",
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 0, 0.5, 0),
+			Size = UDim2.fromOffset(6, 6),
+			BackgroundColor3 = Theme.Current.Success,
+			Parent = statusBar,
+		})
+		Utility.Pill(statusDot)
+
+		local statusLabel = Utility.Create("TextLabel", {
+			Name = "StatusText",
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 14, 0.5, 0),
+			Size = UDim2.new(1, -14, 1, 0),
+			BackgroundTransparency = 1,
+			Text = opts.StatusText or "Character ready",
+			TextSize = 12,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			FontFace = Theme.Fonts.Medium,
+			ThemeBind = {
+				TextColor3 = "TextSecondary",
+			},
+			Parent = statusBar,
+		})
+
+		-- --- RIGHT CARD: CURRENT EXPERIENCE / MAP ---
+		local expCard = Utility.Create("Frame", {
+			Name = "ExperienceCard",
+			Size = UDim2.new(0.5, halfOffset, 1, 0),
+			LayoutOrder = 2,
+			ThemeBind = {
+				BackgroundColor3 = cardBgKey,
+			},
+			Parent = row2,
+		})
+		Utility.Corner(expCard, 12)
+		local expStroke = Utility.Stroke(expCard, cardBorderKey, 1)
+		Utility.Padding(expCard, 12, 14, 14, 14)
+		pcall(function()
+			local flex = Instance.new("UIFlexItem")
+			flex.FlexMode = Enum.UIFlexMode.Fill
+			flex.Parent = expCard
+		end)
+		attachHover(expCard, expStroke)
+
+		local bannerBox = Utility.Create("Frame", {
+			Name = "MapThumbnail",
+			Size = UDim2.new(1, 0, 0, 86),
+			ClipsDescendants = true,
+			ThemeBind = {
+				BackgroundColor3 = innerBgKey,
+			},
+			Parent = expCard,
+		})
+		Utility.Corner(bannerBox, 8)
+		Utility.Stroke(bannerBox, innerBorderKey, 1)
+
+		local defaultBannerUrl = if game.PlaceId > 0
+			then string.format("rbxthumb://type=Asset&id=%d&w=768&h=432", game.PlaceId)
+			else ""
+
+		local bannerImage = Utility.Create("ImageLabel", {
+			Name = "BannerImage",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Image = opts.BannerImage or defaultBannerUrl,
+			ScaleType = Enum.ScaleType.Crop,
+			Parent = bannerBox,
+		})
+		Utility.Corner(bannerImage, 8)
+
+		-- Subtle dark vignette over the banner image so the pill badge is always crisp
+		local bannerShade = Utility.Create("Frame", {
+			Name = "Shade",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+			BackgroundTransparency = 0.55,
+			ZIndex = 2,
+			Parent = bannerBox,
+		})
+		Utility.Create("UIGradient", {
+			Rotation = 90,
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.35),
+				NumberSequenceKeypoint.new(0.5, 0.75),
+				NumberSequenceKeypoint.new(1, 0.15),
+			}),
+			Parent = bannerShade,
+		})
+
+		local expBadge = Utility.Create("Frame", {
+			Name = "ExperienceBadge",
+			Position = UDim2.fromOffset(8, 8),
+			Size = UDim2.new(0, 0, 0, 22),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundColor3 = Color3.fromRGB(10, 10, 10),
+			BackgroundTransparency = 0.22,
+			ZIndex = 3,
+			Parent = bannerBox,
+		})
+		Utility.Corner(expBadge, 6)
+		Utility.Stroke(expBadge, "CardBorder", 1, 0.35)
+		Utility.Padding(expBadge, 0, 8, 0, 8)
+
+		local expBadgeLabel = Utility.Create("TextLabel", {
+			Name = "BadgeText",
+			Size = UDim2.new(0, 0, 1, 0),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundTransparency = 1,
+			Text = string.upper(opts.ExperienceBadge or "IN GAME"),
+			TextSize = 10,
+			FontFace = Theme.Fonts.Bold,
+			TextColor3 = Color3.fromRGB(245, 245, 245),
+			ZIndex = 4,
+			Parent = expBadge,
+		})
+
+		local expTextStack = Utility.Create("Frame", {
+			Name = "ExperienceText",
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.new(0, 0, 1, 0),
+			Size = UDim2.new(1, 0, 0, 48),
+			BackgroundTransparency = 1,
+			Parent = expCard,
+		})
+		Utility.Create("UIListLayout", {
+			FillDirection = Enum.FillDirection.Vertical,
+			VerticalAlignment = Enum.VerticalAlignment.Bottom,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, 3),
+			Parent = expTextStack,
+		})
+
+		local mapNameLabel = Utility.Create("TextLabel", {
+			Name = "MapName",
+			Size = UDim2.new(1, 0, 0, 22),
+			BackgroundTransparency = 1,
+			Text = initialMapName,
+			TextSize = 16,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			FontFace = Theme.Fonts.Bold,
+			LayoutOrder = 1,
+			ThemeBind = {
+				TextColor3 = "Accent",
+			},
+			Parent = expTextStack,
+		})
+
+		local expSubtitleLabel = Utility.Create("TextLabel", {
+			Name = "Subtitle",
+			Size = UDim2.new(1, 0, 0, 16),
+			BackgroundTransparency = 1,
+			Text = opts.ExperienceSubtitle or defaultSubtitle,
 			TextSize = 11,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
@@ -3992,224 +4401,263 @@ __modules["Components/Overview"] = function()
 			ThemeBind = {
 				TextColor3 = "TextSecondary",
 			},
-			Parent = infoStack,
+			Parent = expTextStack,
 		})
 
-		-- Live Uptime Pill (right)
-		local uptimeLabel: TextLabel? = nil
-		if showUptime then
-			local uptimePill = Utility.Create("Frame", {
-				Name = "UptimePill",
-				AnchorPoint = Vector2.new(1, 0.5),
-				Position = UDim2.new(1, 0, 0.5, 0),
-				Size = UDim2.fromOffset(102, 28),
-				ThemeBind = {
-					BackgroundColor3 = "Surface",
-				},
-				Parent = profileCard,
-			})
-			Utility.Corner(uptimePill, 7)
-			Utility.Stroke(uptimePill, "CardBorder", 1)
-			Utility.Padding(uptimePill, 0, 10, 0, 10)
-
-			local pillDot = Utility.Create("Frame", {
-				Name = "LiveDot",
-				AnchorPoint = Vector2.new(0, 0.5),
-				Position = UDim2.new(0, 0, 0.5, 0),
-				Size = UDim2.fromOffset(6, 6),
-				ThemeBind = {
-					BackgroundColor3 = "Success",
-				},
-				Parent = uptimePill,
-			})
-			Utility.Pill(pillDot)
-
-			uptimeLabel = Utility.Create("TextLabel", {
-				Name = "UptimeValue",
-				AnchorPoint = Vector2.new(1, 0.5),
-				Position = UDim2.new(1, 0, 0.5, 0),
-				Size = UDim2.new(1, -12, 1, 0),
-				BackgroundTransparency = 1,
-				Text = "00:00:00",
-				TextSize = 11,
-				TextXAlignment = Enum.TextXAlignment.Right,
-				FontFace = Theme.Fonts.Mono,
-				ThemeBind = {
-					TextColor3 = "TextPrimary",
-				},
-				Parent = uptimePill,
-			})
-
-			ctx.Tooltip:Attach(uptimePill, "Session uptime since UI loaded.")
-		end
-
-		ctx.Maid:GiveTask(profileCard.MouseEnter:Connect(function()
-			Utility.Tween(profileCard, { BackgroundColor3 = Theme.Current.InsetHover }, Utility.TweenFast)
-			Utility.Tween(profileStroke, { Color = Theme.Current.CardBorderHover }, Utility.TweenFast)
-		end))
-		ctx.Maid:GiveTask(profileCard.MouseLeave:Connect(function()
-			Utility.Tween(profileCard, { BackgroundColor3 = Theme.Current.InsetBackground }, Utility.TweenFast)
-			Utility.Tween(profileStroke, { Color = Theme.Current.InsetBorder }, Utility.TweenFast)
-		end))
-
 		-- ========================================================================
-		-- 2. TELEMETRY METRIC CARDS ROW (FPS, Ping, Map Name, optional Players)
+		-- ROW 3: THIS SESSION (LEFT) + LIVE PERFORMANCE (RIGHT)
 		-- ========================================================================
-		local gap = 10
-		local cardCount = if showPlayers then 4 else 3
-		local scaleW = 1 / cardCount
-		local offsetW = -math.ceil((gap * (cardCount - 1)) / cardCount)
-
-		local metricsRow = Utility.Create("Frame", {
-			Name = "MetricsRow",
-			Size = UDim2.new(1, 0, 0, 84),
+		local row3 = Utility.Create("Frame", {
+			Name = "Row3_SessionAndPerf",
+			Size = UDim2.new(1, 0, 0, 126),
 			BackgroundTransparency = 1,
-			LayoutOrder = 2,
+			LayoutOrder = 3,
 			Parent = container,
 		})
-
 		Utility.Create("UIListLayout", {
 			FillDirection = Enum.FillDirection.Horizontal,
 			VerticalAlignment = Enum.VerticalAlignment.Center,
 			SortOrder = Enum.SortOrder.LayoutOrder,
 			Padding = UDim.new(0, gap),
-			Parent = metricsRow,
+			Parent = row3,
 		})
 
-		local iconHandles: { Icons.IconHandle } = {}
+		-- --- LEFT CARD: THIS SESSION ---
+		local sessionCard = Utility.Create("Frame", {
+			Name = "SessionCard",
+			Size = UDim2.new(0.5, halfOffset, 1, 0),
+			LayoutOrder = 1,
+			ThemeBind = {
+				BackgroundColor3 = cardBgKey,
+			},
+			Parent = row3,
+		})
+		Utility.Corner(sessionCard, 12)
+		local sessionStroke = Utility.Stroke(sessionCard, cardBorderKey, 1)
+		Utility.Padding(sessionCard, 14, 16, 14, 16)
+		pcall(function()
+			local flex = Instance.new("UIFlexItem")
+			flex.FlexMode = Enum.UIFlexMode.Fill
+			flex.Parent = sessionCard
+		end)
+		attachHover(sessionCard, sessionStroke)
 
-		local function createMetricCard(
-			name: string,
-			title: string,
-			initialValue: string,
-			iconName: string,
-			order: number,
-			valueTextSize: number,
-			showDot: boolean,
-			tooltipText: string?
-		)
-			local card = Utility.Create("Frame", {
-				Name = "Metric_" .. name,
-				Size = UDim2.new(scaleW, offsetW, 1, 0),
+		Utility.Create("TextLabel", {
+			Name = "CardHeader",
+			Size = UDim2.new(1, 0, 0, 15),
+			BackgroundTransparency = 1,
+			Text = "THIS SESSION",
+			TextSize = 10,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			FontFace = Theme.Fonts.SemiBold,
+			ThemeBind = {
+				TextColor3 = "TextSecondary",
+			},
+			Parent = sessionCard,
+		})
+
+		local sessionCols = Utility.Create("Frame", {
+			Name = "SessionCols",
+			Position = UDim2.fromOffset(0, 28),
+			Size = UDim2.new(1, 0, 1, -28),
+			BackgroundTransparency = 1,
+			Parent = sessionCard,
+		})
+		Utility.Create("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, 14),
+			Parent = sessionCols,
+		})
+
+		local function createSessionCol(title: string, initialVal: string, order: number): TextLabel
+			local col = Utility.Create("Frame", {
+				Name = "Col_" .. title,
+				Size = UDim2.new(0.5, -7, 1, 0),
+				BackgroundTransparency = 1,
 				LayoutOrder = order,
-				ThemeBind = {
-					BackgroundColor3 = "InsetBackground",
-				},
-				Parent = metricsRow,
+				Parent = sessionCols,
 			})
-			Utility.Corner(card, 10)
-			local stroke = Utility.Stroke(card, "InsetBorder", 1)
-			Utility.Padding(card, 12, 13, 12, 13)
-
 			pcall(function()
 				local flex = Instance.new("UIFlexItem")
 				flex.FlexMode = Enum.UIFlexMode.Fill
-				flex.Parent = card
+				flex.Parent = col
 			end)
 
-			local headerRow = Utility.Create("Frame", {
-				Name = "HeaderRow",
-				Size = UDim2.new(1, -12, 0, 16),
-				BackgroundTransparency = 1,
-				Parent = card,
-			})
-			Utility.Create("UIListLayout", {
-				FillDirection = Enum.FillDirection.Horizontal,
-				VerticalAlignment = Enum.VerticalAlignment.Center,
-				SortOrder = Enum.SortOrder.LayoutOrder,
-				Padding = UDim.new(0, 6),
-				Parent = headerRow,
-			})
-
-			local iconHandle = Icons.Create(iconName, 12, Theme.Current.TextSecondary, headerRow)
-			iconHandle.Container.LayoutOrder = 1
-			table.insert(iconHandles, iconHandle)
-
-			local titleLbl = Utility.Create("TextLabel", {
-				Name = "Title",
-				Size = UDim2.new(1, -18, 1, 0),
+			Utility.Create("TextLabel", {
+				Name = "Label",
+				Position = UDim2.fromOffset(0, 4),
+				Size = UDim2.new(1, 0, 0, 14),
 				BackgroundTransparency = 1,
 				Text = title,
-				TextSize = 11,
+				TextSize = 10,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				FontFace = Theme.Fonts.Medium,
+				ThemeBind = {
+					TextColor3 = "TextMuted",
+				},
+				Parent = col,
+			})
+
+			return Utility.Create("TextLabel", {
+				Name = "Value",
+				Position = UDim2.fromOffset(0, 24),
+				Size = UDim2.new(1, 0, 0, 30),
+				BackgroundTransparency = 1,
+				Text = initialVal,
+				TextSize = 23,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				TextTruncate = Enum.TextTruncate.AtEnd,
-				FontFace = Theme.Fonts.Medium,
-				LayoutOrder = 2,
+				FontFace = Theme.Fonts.ExtraBold,
 				ThemeBind = {
-					TextColor3 = "TextSecondary",
+					TextColor3 = "TextPrimary",
 				},
-				Parent = headerRow,
+				Parent = col,
+			})
+		end
+
+		local sessionTimeLabel = createSessionCol("SESSION TIME", "00:00", 1)
+		local playersCountLabel = createSessionCol(
+			"PLAYERS",
+			string.format("%d / %d", #Players:GetPlayers(), Players.MaxPlayers),
+			2
+		)
+
+		-- --- RIGHT CARD: LIVE PERFORMANCE ---
+		local perfCard = Utility.Create("Frame", {
+			Name = "PerformanceCard",
+			Size = UDim2.new(0.5, halfOffset, 1, 0),
+			LayoutOrder = 2,
+			ThemeBind = {
+				BackgroundColor3 = cardBgKey,
+			},
+			Parent = row3,
+		})
+		Utility.Corner(perfCard, 12)
+		local perfStroke = Utility.Stroke(perfCard, cardBorderKey, 1)
+		Utility.Padding(perfCard, 14, 16, 12, 16)
+		pcall(function()
+			local flex = Instance.new("UIFlexItem")
+			flex.FlexMode = Enum.UIFlexMode.Fill
+			flex.Parent = perfCard
+		end)
+		attachHover(perfCard, perfStroke)
+
+		Utility.Create("TextLabel", {
+			Name = "CardHeader",
+			Size = UDim2.new(1, -16, 0, 15),
+			BackgroundTransparency = 1,
+			Text = "LIVE PERFORMANCE",
+			TextSize = 10,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			FontFace = Theme.Fonts.SemiBold,
+			ThemeBind = {
+				TextColor3 = "TextSecondary",
+			},
+			Parent = perfCard,
+		})
+
+		local perfDot = Utility.Create("Frame", {
+			Name = "LiveDot",
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, 0, 0, 4),
+			Size = UDim2.fromOffset(6, 6),
+			BackgroundColor3 = Theme.Current.Success,
+			Parent = perfCard,
+		})
+		Utility.Pill(perfDot)
+
+		local perfCols = Utility.Create("Frame", {
+			Name = "PerfCols",
+			Position = UDim2.fromOffset(0, 22),
+			Size = UDim2.new(1, 0, 1, -22),
+			BackgroundTransparency = 1,
+			Parent = perfCard,
+		})
+		Utility.Create("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, 14),
+			Parent = perfCols,
+		})
+
+		local function createPerfCol(title: string, initialVal: string, order: number)
+			local col = Utility.Create("Frame", {
+				Name = "Perf_" .. title,
+				Size = UDim2.new(0.5, -7, 1, 0),
+				BackgroundTransparency = 1,
+				LayoutOrder = order,
+				Parent = perfCols,
+			})
+			pcall(function()
+				local flex = Instance.new("UIFlexItem")
+				flex.FlexMode = Enum.UIFlexMode.Fill
+				flex.Parent = col
+			end)
+
+			Utility.Create("TextLabel", {
+				Name = "Label",
+				Position = UDim2.fromOffset(0, 0),
+				Size = UDim2.new(1, 0, 0, 13),
+				BackgroundTransparency = 1,
+				Text = title,
+				TextSize = 10,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				FontFace = Theme.Fonts.Medium,
+				ThemeBind = {
+					TextColor3 = "TextMuted",
+				},
+				Parent = col,
 			})
 
-			local dot = Utility.Create("Frame", {
-				Name = "Dot",
-				AnchorPoint = Vector2.new(1, 0),
-				Position = UDim2.new(1, 0, 0, 4),
-				Size = UDim2.fromOffset(6, 6),
-				BackgroundColor3 = Theme.Current.Success,
-				Visible = showDot,
-				Parent = card,
-			})
-			Utility.Pill(dot)
-
-			local valueLbl = Utility.Create("TextLabel", {
+			local valLbl = Utility.Create("TextLabel", {
 				Name = "Value",
-				AnchorPoint = Vector2.new(0, 1),
-				Position = UDim2.new(0, 0, 1, 0),
+				Position = UDim2.fromOffset(0, 16),
 				Size = UDim2.new(1, 0, 0, 28),
 				BackgroundTransparency = 1,
-				Text = initialValue,
-				TextSize = valueTextSize,
+				Text = initialVal,
+				TextSize = 22,
 				TextXAlignment = Enum.TextXAlignment.Left,
-				TextYAlignment = Enum.TextYAlignment.Bottom,
 				TextTruncate = Enum.TextTruncate.AtEnd,
-				FontFace = Theme.Fonts.Bold,
-				TextColor3 = Theme.Current.TextPrimary,
-				Parent = card,
+				FontFace = Theme.Fonts.ExtraBold,
+				ThemeBind = {
+					TextColor3 = "TextPrimary",
+				},
+				Parent = col,
 			})
 
-			ctx.Maid:GiveTask(card.MouseEnter:Connect(function()
-				Utility.Tween(card, { BackgroundColor3 = Theme.Current.InsetHover }, Utility.TweenFast)
-				Utility.Tween(stroke, { Color = Theme.Current.CardBorderHover }, Utility.TweenFast)
-			end))
-			ctx.Maid:GiveTask(card.MouseLeave:Connect(function()
-				Utility.Tween(card, { BackgroundColor3 = Theme.Current.InsetBackground }, Utility.TweenFast)
-				Utility.Tween(stroke, { Color = Theme.Current.InsetBorder }, Utility.TweenFast)
-			end))
-
-			if tooltipText and tooltipText ~= "" then
-				ctx.Tooltip:Attach(card, tooltipText)
-			end
-
-			return {
-				frame = card,
-				titleLabel = titleLbl,
-				valueLabel = valueLbl,
-				dot = dot,
-			}
+			local bars = buildSparkline(col, SPARKLINE_BARS)
+			return col, valLbl, bars
 		end
 
-		local fpsCard = createMetricCard("FPS", "FPS", "—", "zap", 1, 20, true, "Frames per second (live)")
-		local pingCard = createMetricCard("Ping", "Ping", "— ms", "activity", 2, 20, true, "Network latency in milliseconds (live)")
-		local mapCard = createMetricCard("Map", "Map", initialMapName, "map", 3, 15, false, nil)
+		local fpsCol, fpsValueLabel, fpsBars = createPerfCol("FPS", "—", 1)
+		local pingCol, pingValueLabel, pingBars = createPerfCol("PING", "— ms", 2)
 
-		local playersCard: { frame: Frame, titleLabel: TextLabel, valueLabel: TextLabel, dot: Frame }? = nil
-		if showPlayers then
-			local countStr = string.format("%d/%d", #Players:GetPlayers(), Players.MaxPlayers)
-			playersCard = createMetricCard("Players", "Players", countStr, "users", 4, 20, false, "Players currently in this server")
-		end
+		ctx.Tooltip:Attach(fpsCol, "Frames per second (live rolling history)")
+		ctx.Tooltip:Attach(pingCol, "Network latency in milliseconds (live rolling history)")
 
 		local self = setmetatable({
 			_container = container,
-			_profileCard = profileCard,
+			_heroPlayerName = heroPlayerName,
+			_profileDisplayLabel = profileDisplayLabel,
+			_profileUserLabel = profileUserLabel,
 			_avatarImage = avatarImage,
-			_displayNameLabel = displayNameLabel,
-			_usernameLabel = usernameLabel,
-			_uptimeLabel = uptimeLabel,
-			_fpsCard = fpsCard,
-			_pingCard = pingCard,
-			_mapCard = mapCard,
-			_playersCard = playersCard,
+			_statusDot = statusDot,
+			_statusLabel = statusLabel,
+			_customStatus = opts.StatusText,
+			_bannerImage = bannerImage,
+			_expBadgeLabel = expBadgeLabel,
+			_mapNameLabel = mapNameLabel,
+			_expSubtitleLabel = expSubtitleLabel,
+			_sessionTimeLabel = sessionTimeLabel,
+			_playersCountLabel = playersCountLabel,
+			_perfDot = perfDot,
+			_fpsValueLabel = fpsValueLabel,
+			_pingValueLabel = pingValueLabel,
+			_fpsBars = fpsBars,
+			_pingBars = pingBars,
+			_fpsHistory = {} :: { number },
+			_pingHistory = {} :: { number },
 			_ctx = ctx,
 			_updateInterval = updateInterval,
 			_startTime = os.clock(),
@@ -4220,13 +4668,51 @@ __modules["Components/Overview"] = function()
 			_connections = {} :: { RBXScriptConnection },
 		}, Overview)
 
-		-- Dynamic tooltip for Map card so SetMapName() always reflects the latest name
-		ctx.Maid:GiveTask(mapCard.frame.MouseEnter:Connect(function()
-			ctx.Tooltip:Show(mapCard.frame, string.format("%s (PlaceId: %d)", self._mapName, game.PlaceId))
+		-- Dynamic tooltip for Experience card so SetMapName() always shows full name
+		ctx.Maid:GiveTask(expCard.MouseEnter:Connect(function()
+			ctx.Tooltip:Show(expCard, string.format("%s (PlaceId: %d)", self._mapName, game.PlaceId))
 		end))
-		ctx.Maid:GiveTask(mapCard.frame.MouseLeave:Connect(function()
-			ctx.Tooltip:Hide(mapCard.frame)
+		ctx.Maid:GiveTask(expCard.MouseLeave:Connect(function()
+			ctx.Tooltip:Hide(expCard)
 		end))
+
+		local function refreshSparklines(palette: Theme.ThemePalette)
+			local fpsCount = #self._fpsHistory
+			local fpsOffset = SPARKLINE_BARS - fpsCount
+			for i = 1, SPARKLINE_BARS do
+				local bar = fpsBars[i]
+				if i <= fpsOffset then
+					bar.Size = UDim2.new(1 / SPARKLINE_BARS, -2, 0, 2)
+					bar.BackgroundColor3 = palette.CardBorderHover
+					bar.BackgroundTransparency = 0.55
+				else
+					local sample = self._fpsHistory[i - fpsOffset]
+					local ratio = math.clamp(sample / 60, 0.2, 1)
+					local h = math.max(3, math.round(ratio * 16))
+					bar.Size = UDim2.new(1 / SPARKLINE_BARS, -2, 0, h)
+					bar.BackgroundColor3 = getFpsColor(sample, palette)
+					bar.BackgroundTransparency = 0.15
+				end
+			end
+
+			local pingCount = #self._pingHistory
+			local pingOffset = SPARKLINE_BARS - pingCount
+			for i = 1, SPARKLINE_BARS do
+				local bar = pingBars[i]
+				if i <= pingOffset then
+					bar.Size = UDim2.new(1 / SPARKLINE_BARS, -2, 0, 2)
+					bar.BackgroundColor3 = palette.CardBorderHover
+					bar.BackgroundTransparency = 0.55
+				else
+					local sample = self._pingHistory[i - pingOffset]
+					local ratio = math.clamp(sample / 200, 0.2, 1)
+					local h = math.max(3, math.round(ratio * 16))
+					bar.Size = UDim2.new(1 / SPARKLINE_BARS, -2, 0, h)
+					bar.BackgroundColor3 = getPingColor(sample, palette)
+					bar.BackgroundTransparency = 0.15
+				end
+			end
+		end
 
 		-- Fetch verified Roblox avatar thumbnail asynchronously
 		if userId > 0 then
@@ -4260,27 +4746,19 @@ __modules["Components/Overview"] = function()
 			end)
 		end
 
-		-- Apply live colors on theme changes
+		-- Live theme updates
 		ctx.Maid:GiveTask(Theme.Changed:Connect(function(palette)
 			if self._destroyed then
 				return
 			end
-			for _, handle in ipairs(iconHandles) do
-				handle:SetColor(palette.TextSecondary, false)
+			heroSheen.BackgroundColor3 = palette.Accent
+			if heroWatermark then
+				heroWatermark.ImageColor3 = palette.Accent
 			end
-			mapCard.valueLabel.TextColor3 = palette.TextPrimary
-			if playersCard then
-				playersCard.valueLabel.TextColor3 = palette.TextPrimary
-			end
-			local fpsCol = getFpsColor(self._currentFps, palette)
-			fpsCard.valueLabel.TextColor3 = fpsCol
-			fpsCard.dot.BackgroundColor3 = fpsCol
-			local pingCol = getPingColor(self._currentPing, palette)
-			pingCard.valueLabel.TextColor3 = pingCol
-			pingCard.dot.BackgroundColor3 = pingCol
+			refreshSparklines(palette)
 		end))
 
-		-- Live FPS, Ping, Uptime, and Player count sampling loop
+		-- Live sampling loop (FPS, Ping, Session Time, Players, Character status)
 		local frameCount = 0
 		local lastSample = os.clock()
 
@@ -4303,24 +4781,45 @@ __modules["Components/Overview"] = function()
 			self._currentFps = fps
 			self._currentPing = pingMs
 
+			table.insert(self._fpsHistory, fps)
+			if #self._fpsHistory > SPARKLINE_BARS then
+				table.remove(self._fpsHistory, 1)
+			end
+
+			table.insert(self._pingHistory, pingMs)
+			if #self._pingHistory > SPARKLINE_BARS then
+				table.remove(self._pingHistory, 1)
+			end
+
 			local palette = Theme.Current
-			local fpsColor = getFpsColor(fps, palette)
-			fpsCard.valueLabel.Text = tostring(fps) .. " FPS"
-			fpsCard.valueLabel.TextColor3 = fpsColor
-			fpsCard.dot.BackgroundColor3 = fpsColor
+			fpsValueLabel.Text = tostring(fps)
+			pingValueLabel.Text = tostring(pingMs) .. " ms"
+			sessionTimeLabel.Text = formatSessionTime(now - self._startTime)
+			playersCountLabel.Text = string.format("%d / %d", #Players:GetPlayers(), Players.MaxPlayers)
 
-			local pingColor = getPingColor(pingMs, palette)
-			pingCard.valueLabel.Text = tostring(pingMs) .. " ms"
-			pingCard.valueLabel.TextColor3 = pingColor
-			pingCard.dot.BackgroundColor3 = pingColor
-
-			if uptimeLabel then
-				uptimeLabel.Text = formatUptime(now - self._startTime)
+			-- Overall health dot on Live Performance card
+			if fps < 30 or pingMs > 160 then
+				perfDot.BackgroundColor3 = palette.Danger
+			elseif fps < 55 or pingMs > 80 then
+				perfDot.BackgroundColor3 = palette.Warning
+			else
+				perfDot.BackgroundColor3 = palette.Success
 			end
 
-			if playersCard then
-				playersCard.valueLabel.Text = string.format("%d/%d", #Players:GetPlayers(), Players.MaxPlayers)
+			-- Live character status when no custom override is set
+			if not self._customStatus and localPlayer then
+				local char = localPlayer.Character
+				local hum = if char then char:FindFirstChildOfClass("Humanoid") else nil
+				if char and hum and hum.Health > 0 then
+					statusLabel.Text = "Character ready"
+					statusDot.BackgroundColor3 = palette.Success
+				else
+					statusLabel.Text = "Spawning character..."
+					statusDot.BackgroundColor3 = palette.Warning
+				end
 			end
+
+			refreshSparklines(palette)
 		end)
 		table.insert(self._connections, renderConn)
 		ctx.Maid:GiveTask(renderConn)
@@ -4330,7 +4829,29 @@ __modules["Components/Overview"] = function()
 
 	function Overview:SetMapName(name: string)
 		self._mapName = name
-		self._mapCard.valueLabel.Text = name
+		self._mapNameLabel.Text = name
+	end
+
+	function Overview:SetExperienceBadge(text: string)
+		self._expBadgeLabel.Text = string.upper(text)
+	end
+
+	function Overview:SetExperienceSubtitle(text: string)
+		self._expSubtitleLabel.Text = text
+	end
+
+	function Overview:SetBannerImage(assetId: string)
+		self._bannerImage.Image = assetId
+	end
+
+	function Overview:SetStatus(text: string?, dotColor: Color3?)
+		self._customStatus = text
+		if text then
+			self._statusLabel.Text = text
+		end
+		if dotColor then
+			self._statusDot.BackgroundColor3 = dotColor
+		end
 	end
 
 	function Overview:GetMapName(): string
@@ -4346,7 +4867,7 @@ __modules["Components/Overview"] = function()
 	end
 
 	function Overview:SetUpdateInterval(seconds: number)
-		self._updateInterval = math.max(0.2, seconds)
+		self._updateInterval = math.max(0.25, seconds)
 	end
 
 	function Overview:Destroy()
@@ -5519,8 +6040,12 @@ __modules["Layout/Section"] = function()
 	end
 
 	function Section:AddOverview(options: any)
-		local obj = Overview.new(self._itemsContainer, options, self._ctx, self:_nextOrder())
-		self:_registerSearchable("overview fps ping map avatar profile player uptime", obj)
+		local opts = if type(options) == "table" then table.clone(options) else {}
+		if opts.NestedInSection == nil then
+			opts.NestedInSection = true
+		end
+		local obj = Overview.new(self._itemsContainer, opts, self._ctx, self:_nextOrder())
+		self:_registerSearchable("overview fps ping map avatar profile player uptime session experience", obj)
 		return obj
 	end
 
@@ -5608,6 +6133,7 @@ __modules["Layout/Tab"] = function()
 	local Theme = __require("Core/Theme")
 	local Icons = __require("Core/Icons")
 	local Section = __require("Layout/Section")
+	local Overview = __require("Components/Overview")
 
 	type TabOptions = {
 		Title: string,
@@ -5616,6 +6142,7 @@ __modules["Layout/Tab"] = function()
 		Category: string?,
 		Badge: string?,
 		MaxWidth: number?,
+		HideHeader: boolean?,
 	}
 
 	local Tab = {}
@@ -5762,6 +6289,7 @@ __modules["Layout/Tab"] = function()
 			Size = UDim2.new(1, 0, 0, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
 			BackgroundTransparency = 1,
+			Visible = not options.HideHeader,
 			LayoutOrder = 1,
 			Parent = page,
 		})
@@ -6095,6 +6623,12 @@ __modules["Layout/Tab"] = function()
 		table.insert(self._sections, sec)
 		table.insert(split.sections, sec)
 		return sec
+	end
+
+	function Tab:AddOverview(options: Overview.OverviewOptions?)
+		self._activeSplitRow = nil
+		self._orderCounter += 1
+		return Overview.new(self._page, options, self._ctx, self._orderCounter)
 	end
 
 	return Tab
@@ -7176,24 +7710,21 @@ __modules["Layout/Window"] = function()
 			Category = opts.Category,
 			Badge = opts.Badge,
 			MaxWidth = opts.MaxWidth,
+			HideHeader = if opts.HideHeader == nil then true else opts.HideHeader,
 		})
 
-		local section = overviewTab:AddSection({
-			Title = opts.SectionTitle or "System Overview",
-			Description = opts.SectionDescription or "Real-time performance telemetry & player profile",
-			Icon = opts.SectionIcon or "activity",
-			Side = "Full",
-			Collapsible = if opts.Collapsible == nil then false else opts.Collapsible,
-		})
-
-		local overview = section:AddOverview({
+		local overview = overviewTab:AddOverview({
+			BrandText = opts.BrandText,
+			Greeting = opts.Greeting,
+			BannerLogo = opts.BannerLogo,
 			MapName = opts.MapName,
+			ExperienceBadge = opts.ExperienceBadge,
+			ExperienceSubtitle = opts.ExperienceSubtitle,
+			BannerImage = opts.BannerImage,
+			StatusText = opts.StatusText,
 			UpdateInterval = opts.UpdateInterval,
-			ShowUptime = opts.ShowUptime,
-			ShowPlayers = opts.ShowPlayers,
-			ShowUserId = opts.ShowUserId,
-			AvatarShape = opts.AvatarShape,
 			ThumbnailType = opts.ThumbnailType,
+			NestedInSection = false,
 		})
 
 		return overviewTab, overview

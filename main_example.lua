@@ -20,8 +20,9 @@ local OverviewTab, OverviewPanel = Window:AddOverviewTab({
 	Description = "Live FPS, ping, map info, and your Roblox avatar profile",
 	Icon = "dashboard",
 	Category = "Workspace",
-	ShowUptime = true,
-	ShowPlayers = true,
+	BrandText = "LUXYX / OVERVIEW",
+	Greeting = "Welcome back,",
+	ExperienceBadge = "IN GAME",
 })
 
 local PartyTab = Window:AddTab({

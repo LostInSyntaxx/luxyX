@@ -10,6 +10,7 @@ local Utility = require(ROOT.Core.Utility)
 local Theme = require(ROOT.Core.Theme)
 local Icons = require(ROOT.Core.Icons)
 local Section = require(ROOT.Layout.Section)
+local Overview = require(ROOT.Components.Overview)
 
 export type TabOptions = {
 	Title: string,
@@ -18,6 +19,7 @@ export type TabOptions = {
 	Category: string?,
 	Badge: string?,
 	MaxWidth: number?,
+	HideHeader: boolean?,
 }
 
 local Tab = {}
@@ -164,6 +166,7 @@ function Tab.new(
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
+		Visible = not options.HideHeader,
 		LayoutOrder = 1,
 		Parent = page,
 	})
@@ -497,6 +500,12 @@ function Tab:AddSection(options: Section.SectionOptions)
 	table.insert(self._sections, sec)
 	table.insert(split.sections, sec)
 	return sec
+end
+
+function Tab:AddOverview(options: Overview.OverviewOptions?)
+	self._activeSplitRow = nil
+	self._orderCounter += 1
+	return Overview.new(self._page, options, self._ctx, self._orderCounter)
 end
 
 return Tab

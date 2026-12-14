@@ -414,8 +414,12 @@ function Section:AddStatGrid(options: any)
 end
 
 function Section:AddOverview(options: any)
-	local obj = Overview.new(self._itemsContainer, options, self._ctx, self:_nextOrder())
-	self:_registerSearchable("overview fps ping map avatar profile player uptime", obj)
+	local opts = if type(options) == "table" then table.clone(options) else {}
+	if opts.NestedInSection == nil then
+		opts.NestedInSection = true
+	end
+	local obj = Overview.new(self._itemsContainer, opts, self._ctx, self:_nextOrder())
+	self:_registerSearchable("overview fps ping map avatar profile player uptime session experience", obj)
 	return obj
 end
 

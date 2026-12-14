@@ -1072,24 +1072,21 @@ function Window:AddOverviewTab(options: { [string]: any }?)
 		Category = opts.Category,
 		Badge = opts.Badge,
 		MaxWidth = opts.MaxWidth,
+		HideHeader = if opts.HideHeader == nil then true else opts.HideHeader,
 	})
 
-	local section = overviewTab:AddSection({
-		Title = opts.SectionTitle or "System Overview",
-		Description = opts.SectionDescription or "Real-time performance telemetry & player profile",
-		Icon = opts.SectionIcon or "activity",
-		Side = "Full",
-		Collapsible = if opts.Collapsible == nil then false else opts.Collapsible,
-	})
-
-	local overview = section:AddOverview({
+	local overview = overviewTab:AddOverview({
+		BrandText = opts.BrandText,
+		Greeting = opts.Greeting,
+		BannerLogo = opts.BannerLogo,
 		MapName = opts.MapName,
+		ExperienceBadge = opts.ExperienceBadge,
+		ExperienceSubtitle = opts.ExperienceSubtitle,
+		BannerImage = opts.BannerImage,
+		StatusText = opts.StatusText,
 		UpdateInterval = opts.UpdateInterval,
-		ShowUptime = opts.ShowUptime,
-		ShowPlayers = opts.ShowPlayers,
-		ShowUserId = opts.ShowUserId,
-		AvatarShape = opts.AvatarShape,
 		ThumbnailType = opts.ThumbnailType,
+		NestedInSection = false,
 	})
 
 	return overviewTab, overview
