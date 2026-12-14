@@ -11,6 +11,7 @@ local Theme = require(ROOT.Core.Theme)
 local Icons = require(ROOT.Core.Icons)
 
 local StatGrid = require(ROOT.Components.StatGrid)
+local Overview = require(ROOT.Components.Overview)
 local InfoCard = require(ROOT.Components.InfoCard)
 local Button = require(ROOT.Components.Button)
 local Input = require(ROOT.Components.Input)
@@ -409,6 +410,12 @@ function Section:AddStatGrid(options: any)
 		end
 	end
 	self:_registerSearchable(table.concat(kw, " "), obj)
+	return obj
+end
+
+function Section:AddOverview(options: any)
+	local obj = Overview.new(self._itemsContainer, options, self._ctx, self:_nextOrder())
+	self:_registerSearchable("overview fps ping map avatar profile player uptime", obj)
 	return obj
 end
 

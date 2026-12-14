@@ -15,6 +15,15 @@ local Window = luxyX:CreateWindow({
 })
 
 -- Sidebar Navigation Tabs with clean categories
+local OverviewTab, OverviewPanel = Window:AddOverviewTab({
+	Title = "Overview",
+	Description = "Live FPS, ping, map info, and your Roblox avatar profile",
+	Icon = "dashboard",
+	Category = "Workspace",
+	ShowUptime = true,
+	ShowPlayers = true,
+})
+
 local PartyTab = Window:AddTab({
 	Title = "Party",
 	Description = "Party Manager: one owner, up to 6 players, same server and same game party",
@@ -488,4 +497,4 @@ AutoTab:AddSection({ Title = "Auto Farm", Icon = "star", Side = "Full" }):AddTog
 	Default = false,
 })
 
-Window:SelectTab(PartyTab)
+Window:SelectTab(OverviewTab)

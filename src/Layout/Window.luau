@@ -1063,6 +1063,38 @@ function Window:AddTab(options: Tab.TabOptions)
 	return newTab
 end
 
+function Window:AddOverviewTab(options: { [string]: any }?)
+	local opts = options or {}
+	local overviewTab = self:AddTab({
+		Title = opts.Title or "Overview",
+		Description = opts.Description or "Live FPS, ping, map info, and Roblox player profile",
+		Icon = opts.Icon or "dashboard",
+		Category = opts.Category,
+		Badge = opts.Badge,
+		MaxWidth = opts.MaxWidth,
+	})
+
+	local section = overviewTab:AddSection({
+		Title = opts.SectionTitle or "System Overview",
+		Description = opts.SectionDescription or "Real-time performance telemetry & player profile",
+		Icon = opts.SectionIcon or "activity",
+		Side = "Full",
+		Collapsible = if opts.Collapsible == nil then false else opts.Collapsible,
+	})
+
+	local overview = section:AddOverview({
+		MapName = opts.MapName,
+		UpdateInterval = opts.UpdateInterval,
+		ShowUptime = opts.ShowUptime,
+		ShowPlayers = opts.ShowPlayers,
+		ShowUserId = opts.ShowUserId,
+		AvatarShape = opts.AvatarShape,
+		ThumbnailType = opts.ThumbnailType,
+	})
+
+	return overviewTab, overview
+end
+
 function Window:SelectTab(tabOrTitle: any)
 	local target = tabOrTitle
 	if type(tabOrTitle) == "string" then

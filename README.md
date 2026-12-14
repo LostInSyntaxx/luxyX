@@ -13,6 +13,7 @@ Crafted with a pure dark monochrome palette (**`#0A0A0A`** carbon canvas, **`#17
 - **High-Contrast White Buttons (`buttonbg-white`)** — Primary buttons render in crisp pure `#FFFFFF` with `#0A0A0A` bold text (`Primary`, `Secondary`, `Danger`, `Ghost` variants + optional leading icons & captions).
 - **Zero-Dependency Procedural Icons + Custom Assets** — 30+ crisp vector-drawn geometric icons plus full `rbxassetid://` & `luxyX.Icons.Register()` support.
 - **Complete Component Suite**:
+  - `AddOverview` / `Window:AddOverviewTab` — Live player profile (Roblox avatar headshot, DisplayName, `@Username`, uptime) + live FPS, Ping (ms), and Map Name telemetry cards
   - `AddStatGrid` — Recessed `#0E0E0E` 1–4 column metric cards with live `:SetValue()` / `:SetColor()` and status dot
   - `AddInfoCard` / `AddParagraph` — Recessed status banners with accent bar
   - `AddButton` — Crisp white primary buttons (`Primary` / `Secondary` / `Danger` / `Ghost`) with icon & caption
@@ -151,6 +152,7 @@ See [`examples/PartyDemo.luau`](examples/PartyDemo.luau) for the full interactiv
 
 ### `Window`
 - `Window:AddTab({ Title, Description?, Icon?, MaxWidth? })`
+- `Window:AddOverviewTab({ Title?, Description?, Icon?, Category?, MapName?, UpdateInterval?, ShowUptime?, ShowPlayers?, ShowUserId?, AvatarShape?, ThumbnailType? })`
 - `Window:SelectTab(tabOrTitle)`
 - `Window:SetTitle(text)` / `Window:SetBadge(text?)`
 - `Window:SetMinimized(bool)` / `Window:SetMaximized(bool)` / `Window:SetVisible(bool)`
@@ -163,6 +165,7 @@ See [`examples/PartyDemo.luau`](examples/PartyDemo.luau) for the full interactiv
 - `Tab:Select()` / `Tab:SetTitle(text)` / `Tab:SetDescription(text)`
 
 ### `Section`
+- `Section:AddOverview({ MapName?, UpdateInterval?, ShowUptime?, ShowPlayers?, ShowUserId?, AvatarShape?, ThumbnailType? })`
 - `Section:AddStatGrid({ Columns?, CardHeight?, Gap?, Cards = { { Id?, Title, Value?, ValueColor?, Tooltip? } } })`
 - `Section:AddInfoCard({ Title, Content?, TitleColor?, ContentColor?, MinHeight? })`
 - `Section:AddButton({ Title, Caption?, Variant?, Disabled?, Tooltip?, Callback? })`

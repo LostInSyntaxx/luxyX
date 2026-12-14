@@ -19,6 +19,14 @@ local Window = luxyX:CreateWindow({
 })
 
 -- Top Navigation Tabs
+local OverviewTab, OverviewPanel = Window:AddOverviewTab({
+	Title = "Overview",
+	Description = "Live FPS, ping, map info, and your Roblox avatar profile",
+	Icon = "dashboard",
+	ShowUptime = true,
+	ShowPlayers = true,
+})
+
 local SummonTab = Window:AddTab({
 	Title = "Summon",
 	Description = "Banner controls and summon filters",

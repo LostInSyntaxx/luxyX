@@ -404,10 +404,29 @@ local proceduralDrawers: { [string]: (parent: Frame, color: Color3, tintList: { 
 			addLine(parent, 0.30, 0.56, 0.28, 1.5, -42, color, tintList)
 			addLine(parent, 0.64, 0.68, 0.34, 1.5, 0, color, tintList)
 		end,
+
+		["dashboard"] = function(parent, color, tintList)
+			addBox(parent, 0.30, 0.30, 0.32, 0.32, 2, 1.3, color, tintList)
+			addBox(parent, 0.70, 0.30, 0.32, 0.32, 2, 1.3, color, tintList)
+			addBox(parent, 0.30, 0.70, 0.32, 0.32, 2, 1.3, color, tintList)
+			addBox(parent, 0.70, 0.70, 0.32, 0.32, 2, 1.3, color, tintList)
+		end,
+
+		["activity"] = function(parent, color, tintList)
+			addLine(parent, 0.20, 0.54, 0.22, 1.4, 0, color, tintList)
+			addLine(parent, 0.38, 0.36, 0.34, 1.4, -62, color, tintList)
+			addLine(parent, 0.56, 0.54, 0.44, 1.4, 68, color, tintList)
+			addLine(parent, 0.74, 0.46, 0.28, 1.4, -55, color, tintList)
+			addLine(parent, 0.86, 0.54, 0.16, 1.4, 0, color, tintList)
+		end,
 	}
 
 -- Aliases for convenience
 local aliases: { [string]: string } = {
+	overview = "dashboard",
+	home = "dashboard",
+	stats = "activity",
+	monitor = "activity",
 	party = "users",
 	people = "users",
 	member = "user",
