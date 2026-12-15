@@ -1064,7 +1064,7 @@ __modules["Core/Theme"] = function()
 	-- Backwards compatibility alias
 	Theme.Presets.Obsidian = Theme.Presets.Noir
 
-	-- Resolve modern crisp native Roblox typography (BuilderSans + BuilderExtended + BuilderMono)
+	-- Resolve modern crisp geometric sans-serif with safe fallback
 	local function resolveFont(family: string, weight: Enum.FontWeight, fallbackEnum: Enum.Font): Font
 		local ok, font = pcall(function()
 			return Font.new(family, weight, Enum.FontStyle.Normal)
@@ -1075,33 +1075,14 @@ __modules["Core/Theme"] = function()
 		return Font.fromEnum(fallbackEnum)
 	end
 
-	local UI_FAMILY = "rbxasset://fonts/families/BuilderSans.json"
-	local DISPLAY_FAMILY = "rbxasset://fonts/families/BuilderExtended.json"
-	local MONO_FAMILY = "rbxasset://fonts/families/BuilderMono.json"
-
 	Theme.Fonts = {
-		Regular = resolveFont(UI_FAMILY, Enum.FontWeight.Regular, Enum.Font.BuilderSans),
-		Medium = resolveFont(UI_FAMILY, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium),
-		SemiBold = resolveFont(UI_FAMILY, Enum.FontWeight.SemiBold, Enum.Font.BuilderSansBold),
-		Bold = resolveFont(UI_FAMILY, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold),
-		ExtraBold = resolveFont(UI_FAMILY, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold),
-		Display = resolveFont(DISPLAY_FAMILY, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold),
-		Mono = resolveFont(MONO_FAMILY, Enum.FontWeight.Medium, Enum.Font.RobotoMono),
+		Regular = resolveFont("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Regular, Enum.Font.Gotham),
+		Medium = resolveFont("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Medium, Enum.Font.GothamMedium),
+		SemiBold = resolveFont("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.SemiBold, Enum.Font.GothamBold),
+		Bold = resolveFont("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Bold, Enum.Font.GothamBold),
+		ExtraBold = resolveFont("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.ExtraBold, Enum.Font.GothamBlack),
+		Mono = resolveFont("rbxasset://fonts/families/RobotoMono.json", Enum.FontWeight.Medium, Enum.Font.Code),
 	}
-
-	-- Optional helper to override UI or Display font family (e.g. custom Creator Store rbxassetid://)
-	function Theme.SetFonts(uiFamily: string?, displayFamily: string?)
-		if uiFamily and uiFamily ~= "" then
-			Theme.Fonts.Regular = resolveFont(uiFamily, Enum.FontWeight.Regular, Enum.Font.BuilderSans)
-			Theme.Fonts.Medium = resolveFont(uiFamily, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
-			Theme.Fonts.SemiBold = resolveFont(uiFamily, Enum.FontWeight.SemiBold, Enum.Font.BuilderSansBold)
-			Theme.Fonts.Bold = resolveFont(uiFamily, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
-			Theme.Fonts.ExtraBold = resolveFont(uiFamily, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
-		end
-		if displayFamily and displayFamily ~= "" then
-			Theme.Fonts.Display = resolveFont(displayFamily, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
-		end
-	end
 
 	-- Active theme table (Noir #0A0A0A + #171717 + #FFFFFF white buttons by default)
 	Theme.Current = table.clone(Theme.Presets.Noir) :: ThemePalette
@@ -7956,10 +7937,10 @@ __modules["Layout/Window"] = function()
 			Size = UDim2.new(1, 0, 0, 18),
 			BackgroundTransparency = 1,
 			Text = titleText,
-			TextSize = 14,
+			TextSize = 15,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
-			FontFace = Theme.Fonts.Display,
+			FontFace = Theme.Fonts.ExtraBold,
 			LayoutOrder = 1,
 			ThemeBind = {
 				TextColor3 = "TextPrimary",
@@ -8485,10 +8466,10 @@ __modules["Layout/Window"] = function()
 			Size = UDim2.new(1, if logoAsset then -34 else -30, 1, 0),
 			BackgroundTransparency = 1,
 			Text = titleText,
-			TextSize = 12,
+			TextSize = 13,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
-			FontFace = Theme.Fonts.Display,
+			FontFace = Theme.Fonts.Bold,
 			LayoutOrder = 2,
 			ZIndex = 121,
 			ThemeBind = { TextColor3 = "TextPrimary" },
