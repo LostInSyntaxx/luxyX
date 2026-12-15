@@ -12,6 +12,23 @@ local Window = luxyX:CreateWindow({
 	ToggleKey = Enum.KeyCode.RightControl,
 	ShowSearch = true,
 	CloseBehavior = "Hide",
+	Folder = "luxyX",
+	-- Uncomment to enable the built-in Key System gate:
+	-- KeySystem = {
+	-- 	Title = "Access Required",
+	-- 	Note = "Click 'Get Key' to copy the key link to your clipboard.",
+	-- 	KeyValidator = function(key)
+	-- 		local validKeys = { "LUXYX-DEMO", "VIP-2026" }
+	-- 		return table.find(validKeys, key) ~= nil
+	-- 	end,
+	-- 	SaveKey = true,
+	-- 	URL = "https://luxyx-docs.pages.dev/",
+	-- 	Thumbnail = {
+	-- 		Image = "rbxassetid://126529369233577",
+	-- 		Title = "luxyX Premium",
+	-- 		Width = 200,
+	-- 	},
+	-- },
 })
 
 -- Sidebar Navigation Tabs with clean categories

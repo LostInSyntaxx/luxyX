@@ -8,6 +8,7 @@
 
 local UserInputService = game:GetService("UserInputService")
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 
 local ROOT = script.Parent.Parent
 local Signal = require(ROOT.Core.Signal)
@@ -16,6 +17,7 @@ local Theme = require(ROOT.Core.Theme)
 local Icons = require(ROOT.Core.Icons)
 local Tooltip = require(ROOT.Overlays.Tooltip)
 local Notification = require(ROOT.Overlays.Notification)
+local KeySystem = require(ROOT.Overlays.KeySystem)
 local Tab = require(ROOT.Layout.Tab)
 
 export type WindowOptions = {
@@ -35,8 +37,10 @@ export type WindowOptions = {
 	TabMaxWidth: number?,
 	CloseBehavior: ("Hide" | "Destroy")?,
 	DestroyExisting: boolean?,
+	Folder: string?,
 	Parent: Instance?,
 	OnClose: (() -> ())?,
+	KeySystem: KeySystem.KeySystemOptions?,
 }
 
 local TOPBAR_HEIGHT = 56
@@ -704,20 +708,18 @@ function Window.new(options: WindowOptions, library: any)
 		Name = "RestoreDock",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 16),
-		Size = UDim2.fromOffset(290, 44),
+		Size = UDim2.fromOffset(500, 60),
 		Visible = false,
 		ZIndex = 120,
-		ThemeBind = {
-			BackgroundColor3 = "Surface",
-		},
+		BackgroundColor3 = Color3.fromRGB(5, 6, 8),
 		Parent = screenGui,
 	})
-	Utility.Corner(restoreDock, 12)
-	Utility.Stroke(restoreDock, "CardBorder", 1)
-	Utility.Padding(restoreDock, 0, 8, 0, 10)
+	Utility.Corner(restoreDock, 18)
+	Utility.Stroke(restoreDock, Color3.fromRGB(72, 75, 83), 1, 0.22)
+	Utility.Padding(restoreDock, 0, 20, 0, 20)
 
 	local dockLeft = Utility.Create("Frame", {
-		Size = UDim2.new(1, -86, 1, 0),
+		Size = UDim2.new(0.56, -8, 1, 0),
 		BackgroundTransparency = 1,
 		ZIndex = 121,
 		Parent = restoreDock,
@@ -780,42 +782,54 @@ function Window.new(options: WindowOptions, library: any)
 	end
 
 	local dockTitle = Utility.Create("TextLabel", {
-		Size = UDim2.new(1, if logoAsset then -34 else -30, 1, 0),
+		Size = UDim2.new(1, if logoAsset then -42 else -38, 1, 0),
 		BackgroundTransparency = 1,
 		Text = titleText,
-		TextSize = 13,
+		TextSize = 17,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-		FontFace = Theme.Fonts.Bold,
+		FontFace = Theme.Fonts.ExtraBold,
 		LayoutOrder = 2,
 		ZIndex = 121,
-		ThemeBind = { TextColor3 = "TextPrimary" },
+		TextColor3 = Color3.fromRGB(238, 239, 242),
 		Parent = dockLeft,
+	})
+
+	local dockPerformanceDot = Utility.Create("Frame", {
+		Name = "PerformanceDot",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0.59, 0, 0.5, 0),
+		Size = UDim2.fromOffset(15, 15),
+		BackgroundColor3 = Color3.fromRGB(42, 147, 218),
+		ZIndex = 121,
+		Parent = restoreDock,
+	})
+	Utility.Pill(dockPerformanceDot)
+	local dockPerformance = Utility.Create("TextLabel", {
+		Name = "Performance",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -20, 0, 0),
+		Size = UDim2.new(0.39, -26, 1, 0),
+		BackgroundTransparency = 1,
+		Text = "-- FPS · --ms",
+		TextSize = 16,
+		FontFace = Theme.Fonts.Medium,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = Color3.fromRGB(177, 180, 187),
+		ZIndex = 121,
+		Parent = restoreDock,
 	})
 
 	local restoreBtn = Utility.Create("TextButton", {
 		Name = "RestoreBtn",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, 0, 0.5, 0),
-		Size = UDim2.fromOffset(72, 28),
-		Text = "Open",
-		TextSize = 12,
-		FontFace = Theme.Fonts.Bold,
+		Position = UDim2.fromScale(0, 0),
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Text = "",
+		AutoButtonColor = false,
 		ZIndex = 122,
-		ThemeBind = {
-			BackgroundColor3 = "ButtonBackground",
-			TextColor3 = "ButtonText",
-		},
 		Parent = restoreDock,
 	})
-	Utility.Corner(restoreBtn, 7)
-
-	maid:GiveTask(restoreBtn.MouseEnter:Connect(function()
-		Utility.Tween(restoreBtn, { BackgroundColor3 = Theme.Current.ButtonHover }, Utility.TweenFast)
-	end))
-	maid:GiveTask(restoreBtn.MouseLeave:Connect(function()
-		Utility.Tween(restoreBtn, { BackgroundColor3 = Theme.Current.ButtonBackground }, Utility.TweenFast)
-	end))
 
 	Utility.MakeDraggable(restoreDock, restoreDock, maid)
 
@@ -894,6 +908,7 @@ function Window.new(options: WindowOptions, library: any)
 		_minimized = false,
 		_maximized = false,
 		_visible = true,
+		_unlocked = true,
 		_destroyed = false,
 		_savedSize = defaultSize,
 		_savedPosition = UDim2.fromScale(0.5, 0.5),
@@ -917,6 +932,34 @@ function Window.new(options: WindowOptions, library: any)
 			end
 		end,
 	}
+
+	local sampledFrames = 0
+	local sampleElapsed = 0
+	maid:GiveTask(RunService.RenderStepped:Connect(function(dt)
+		if not self._minimized then
+			return
+		end
+		sampledFrames += 1
+		sampleElapsed += dt
+		if sampleElapsed < 1 then
+			return
+		end
+
+		local fps = math.floor(sampledFrames / sampleElapsed + 0.5)
+		local pingMs = 0
+		local localPlayer = Players.LocalPlayer
+		if localPlayer then
+			local ok, ping = pcall(function()
+				return localPlayer:GetNetworkPing()
+			end)
+			if ok and type(ping) == "number" then
+				pingMs = math.floor(ping * 1000 + 0.5)
+			end
+		end
+		dockPerformance.Text = string.format("%d FPS · %dms", fps, pingMs)
+		sampledFrames = 0
+		sampleElapsed = 0
+	end))
 
 	-- Wire live search across tabs & sections
 	if searchInput then
@@ -981,7 +1024,7 @@ function Window.new(options: WindowOptions, library: any)
 
 	-- Global Toggle Keybind
 	maid:GiveTask(UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: boolean)
-		if gameProcessed or self._destroyed then
+		if gameProcessed or self._destroyed or not self._unlocked then
 			return
 		end
 		if self.ToggleKey and input.KeyCode == self.ToggleKey then
@@ -993,14 +1036,63 @@ function Window.new(options: WindowOptions, library: any)
 		end
 	end))
 
-	-- Smooth entrance animation
-	mainFrame.Size = UDim2.fromOffset(
-		math.max(minSize.X, math.round(defaultSize.X.Offset * 0.96)),
-		math.max(minSize.Y, math.round(defaultSize.Y.Offset * 0.96))
-	)
-	Utility.Tween(mainFrame, { Size = defaultSize }, Utility.TweenBounce)
+	local function playEntrance()
+		mainFrame.Size = UDim2.fromOffset(
+			math.max(minSize.X, math.round(defaultSize.X.Offset * 0.96)),
+			math.max(minSize.Y, math.round(defaultSize.Y.Offset * 0.96))
+		)
+		Utility.Tween(mainFrame, { Size = defaultSize }, Utility.TweenBounce)
+	end
+
+	-- Optional Key System Gate
+	local keyOpts = opts.KeySystem
+	local keyEnabled = keyOpts ~= nil and (keyOpts.Enabled ~= false)
+	if keyEnabled and keyOpts then
+		local autoOk, savedKey = KeySystem.TryAutoUnlock(keyOpts, opts.Folder)
+		if autoOk then
+			if keyOpts.OnSuccess then
+				Utility.SafeCall(keyOpts.OnSuccess, savedKey or "")
+			end
+			playEntrance()
+		else
+			self._unlocked = false
+			self._visible = false
+			mainFrame.Visible = false
+			KeySystem.Show(
+				screenGui,
+				keyOpts,
+				maid,
+				titleText,
+				opts.Folder,
+				function(_verifiedKey: string)
+					if self._destroyed then
+						return
+					end
+					self._unlocked = true
+					self._visible = true
+					mainFrame.Visible = true
+					playEntrance()
+					self:Notify({
+						Title = titleText,
+						Content = "Key verified. Welcome!",
+						Type = "Success",
+						Duration = 3,
+					})
+				end,
+				function()
+					self:Destroy()
+				end
+			)
+		end
+	else
+		playEntrance()
+	end
 
 	return self
+end
+
+function Window:IsUnlocked(): boolean
+	return self._unlocked
 end
 
 function Window:_applySearch(query: string)
