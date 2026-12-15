@@ -54,6 +54,20 @@ function Notification.new(screenGui: ScreenGui, maid: any)
 		Parent = container,
 	})
 
+	local function updateContainerBounds()
+		local cam = workspace.CurrentCamera
+		local vp = if cam and cam.ViewportSize.X > 0 then cam.ViewportSize else Vector2.new(1280, 720)
+		local margin = if vp.X < 540 or vp.Y < 480 then 12 else 20
+		local width = math.min(320, math.max(220, math.round(vp.X - margin * 2)))
+		container.Position = UDim2.new(1, -margin, 1, -margin)
+		container.Size = UDim2.new(0, width, 1, -margin * 2)
+	end
+	updateContainerBounds()
+	local cam = workspace.CurrentCamera
+	if cam then
+		maid:GiveTask(cam:GetPropertyChangedSignal("ViewportSize"):Connect(updateContainerBounds))
+	end
+
 	maid:GiveTask(container)
 
 	return setmetatable({
@@ -119,7 +133,7 @@ function Notification:Push(options: NotifyOptions)
 		ZIndex = 182,
 		Parent = card,
 	})
-	Utility.Padding(body, 11, 12, 14, 18)
+	Utility.Padding(body, 11, 12, 16, 18)
 	Utility.Create("UIListLayout", {
 		FillDirection = Enum.FillDirection.Vertical,
 		SortOrder = Enum.SortOrder.LayoutOrder,
@@ -186,17 +200,18 @@ function Notification:Push(options: NotifyOptions)
 		})
 	end
 
-	-- Bottom progress bar
+	-- Inset pill bottom progress bar (fits cleanly inside rounded card corners)
 	local progressBg = Utility.Create("Frame", {
 		Name = "ProgressBg",
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.fromScale(0, 1),
-		Size = UDim2.new(1, 0, 0, 2),
-		BackgroundTransparency = 0.75,
+		Position = UDim2.new(0, 12, 1, -5),
+		Size = UDim2.new(1, -24, 0, 3),
+		BackgroundTransparency = 0.82,
 		BackgroundColor3 = accentColor,
 		ZIndex = 183,
 		Parent = card,
 	})
+	Utility.Pill(progressBg)
 
 	local progressFill = Utility.Create("Frame", {
 		Name = "Fill",
@@ -205,12 +220,20 @@ function Notification:Push(options: NotifyOptions)
 		ZIndex = 184,
 		Parent = progressBg,
 	})
+	Utility.Pill(progressFill)
 
-	-- Animate in
+	local cardScale = Utility.Create("UIScale", {
+		Name = "ToastScale",
+		Scale = 0.94,
+		Parent = card,
+	})
+
+	-- Animate in with crisp spring slide + scale
 	Utility.Tween(card, {
 		Position = UDim2.fromOffset(0, 0),
 		BackgroundTransparency = 0.04,
-	}, Utility.TweenSmooth)
+	}, Utility.TweenSpring)
+	Utility.Tween(cardScale, { Scale = 1 }, Utility.TweenSpring)
 	Utility.Tween(stroke, { Transparency = 0 }, Utility.TweenSmooth)
 	Utility.Tween(accentBar, { BackgroundTransparency = 0 }, Utility.TweenSmooth)
 	Utility.Tween(titleLabel, { TextTransparency = 0 }, Utility.TweenSmooth)
@@ -219,6 +242,19 @@ function Notification:Push(options: NotifyOptions)
 	end
 
 	local dismissed = false
+	card.MouseEnter:Connect(function()
+		if not dismissed then
+			Utility.Tween(stroke, { Color = Theme.Current.CardBorderHover }, Utility.TweenFast)
+			Utility.Tween(card, { BackgroundColor3 = Theme.Current.SurfaceHover }, Utility.TweenFast)
+		end
+	end)
+	card.MouseLeave:Connect(function()
+		if not dismissed then
+			Utility.Tween(stroke, { Color = Theme.Current.CardBorder }, Utility.TweenFast)
+			Utility.Tween(card, { BackgroundColor3 = Theme.Current.Surface }, Utility.TweenFast)
+		end
+	end)
+
 	local function dismiss()
 		if dismissed then
 			return
@@ -227,12 +263,15 @@ function Notification:Push(options: NotifyOptions)
 		Utility.Tween(card, {
 			Position = UDim2.fromOffset(36, 0),
 			BackgroundTransparency = 1,
-		}, Utility.TweenFast)
-		Utility.Tween(stroke, { Transparency = 1 }, Utility.TweenFast)
-		Utility.Tween(accentBar, { BackgroundTransparency = 1 }, Utility.TweenFast)
-		Utility.Tween(titleLabel, { TextTransparency = 1 }, Utility.TweenFast)
+		}, Utility.TweenExit)
+		Utility.Tween(cardScale, { Scale = 0.94 }, Utility.TweenExit)
+		Utility.Tween(stroke, { Transparency = 1 }, Utility.TweenExit)
+		Utility.Tween(accentBar, { BackgroundTransparency = 1 }, Utility.TweenExit)
+		Utility.Tween(progressBg, { BackgroundTransparency = 1 }, Utility.TweenExit)
+		Utility.Tween(progressFill, { BackgroundTransparency = 1 }, Utility.TweenExit)
+		Utility.Tween(titleLabel, { TextTransparency = 1 }, Utility.TweenExit)
 		if contentLabel then
-			Utility.Tween(contentLabel, { TextTransparency = 1 }, Utility.TweenFast)
+			Utility.Tween(contentLabel, { TextTransparency = 1 }, Utility.TweenExit)
 		end
 		task.delay(0.18, function()
 			if wrapper.Parent then

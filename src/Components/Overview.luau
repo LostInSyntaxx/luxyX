@@ -365,7 +365,7 @@ function Overview.new(parent: Instance, options: OverviewOptions?, ctx: any, lay
 		LayoutOrder = 2,
 		Parent = container,
 	})
-	Utility.Create("UIListLayout", {
+	local row2Layout = Utility.Create("UIListLayout", {
 		FillDirection = Enum.FillDirection.Horizontal,
 		VerticalAlignment = Enum.VerticalAlignment.Center,
 		SortOrder = Enum.SortOrder.LayoutOrder,
@@ -681,7 +681,7 @@ function Overview.new(parent: Instance, options: OverviewOptions?, ctx: any, lay
 		LayoutOrder = 3,
 		Parent = container,
 	})
-	Utility.Create("UIListLayout", {
+	local row3Layout = Utility.Create("UIListLayout", {
 		FillDirection = Enum.FillDirection.Horizontal,
 		VerticalAlignment = Enum.VerticalAlignment.Center,
 		SortOrder = Enum.SortOrder.LayoutOrder,
@@ -1090,6 +1090,62 @@ function Overview.new(parent: Instance, options: OverviewOptions?, ctx: any, lay
 	end)
 	table.insert(self._connections, renderConn)
 	ctx.Maid:GiveTask(renderConn)
+
+	-- Responsive Bento stacking for narrow/mobile viewports
+	local stackedOverview: boolean? = nil
+	local function updateOverviewLayout()
+		local w = container.AbsoluteSize.X
+		if w <= 0 then
+			return
+		end
+		local shouldStack = w < 480
+		if stackedOverview == shouldStack then
+			return
+		end
+		stackedOverview = shouldStack
+
+		if shouldStack then
+			if heroWatermark then
+				heroWatermark.Visible = false
+			end
+			heroContent.Size = UDim2.new(1, 0, 1, 0)
+			heroPlayerName.TextSize = 21
+
+			row2.AutomaticSize = Enum.AutomaticSize.Y
+			row2.Size = UDim2.new(1, 0, 0, 0)
+			row2Layout.FillDirection = Enum.FillDirection.Vertical
+			profileCard.Size = UDim2.new(1, 0, 0, 174)
+			expCard.Size = UDim2.new(1, 0, 0, 174)
+
+			row3.AutomaticSize = Enum.AutomaticSize.Y
+			row3.Size = UDim2.new(1, 0, 0, 0)
+			row3Layout.FillDirection = Enum.FillDirection.Vertical
+			sessionCard.Size = UDim2.new(1, 0, 0, 118)
+			perfCard.Size = UDim2.new(1, 0, 0, 126)
+		else
+			if heroWatermark then
+				heroWatermark.Visible = true
+			end
+			heroContent.Size = UDim2.new(1, -130, 1, 0)
+			heroPlayerName.TextSize = 26
+
+			row2.AutomaticSize = Enum.AutomaticSize.None
+			row2.Size = UDim2.new(1, 0, 0, 180)
+			row2Layout.FillDirection = Enum.FillDirection.Horizontal
+			profileCard.Size = UDim2.new(0.5, halfOffset, 1, 0)
+			expCard.Size = UDim2.new(0.5, halfOffset, 1, 0)
+
+			row3.AutomaticSize = Enum.AutomaticSize.None
+			row3.Size = UDim2.new(1, 0, 0, 126)
+			row3Layout.FillDirection = Enum.FillDirection.Horizontal
+			sessionCard.Size = UDim2.new(0.5, halfOffset, 1, 0)
+			perfCard.Size = UDim2.new(0.5, halfOffset, 1, 0)
+		end
+	end
+	local resizeConn = container:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateOverviewLayout)
+	table.insert(self._connections, resizeConn)
+	ctx.Maid:GiveTask(resizeConn)
+	task.defer(updateOverviewLayout)
 
 	return self
 end

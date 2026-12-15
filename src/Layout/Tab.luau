@@ -151,7 +151,7 @@ function Tab.new(
 		},
 		Parent = contentParent,
 	})
-	Utility.Padding(page, 16, 20, 22, 20)
+	local pagePadding = Utility.Padding(page, 16, 20, 22, 20)
 
 	Utility.Create("UIListLayout", {
 		FillDirection = Enum.FillDirection.Vertical,
@@ -224,6 +224,8 @@ function Tab.new(
 		_contentLayout = contentLayout,
 		_tabIcon = tabIcon,
 		_page = page,
+		_pagePadding = pagePadding,
+		_stackedMobile = false,
 		_pageTitle = pageTitle,
 		_pageDesc = pageDesc,
 		_selected = false,
@@ -231,8 +233,8 @@ function Tab.new(
 		_compact = false,
 		_orderCounter = 1,
 		_sections = {} :: { any },
-		_splitRows = {} :: { { row: Frame, left: Frame, right: Frame, sections: { any } } },
-		_activeSplitRow = nil :: { row: Frame, left: Frame, right: Frame, leftCount: number, rightCount: number, sections: { any } }?,
+		_splitRows = {} :: { { row: Frame, layout: UIListLayout, left: Frame, right: Frame, sections: { any } } },
+		_activeSplitRow = nil :: { row: Frame, layout: UIListLayout, left: Frame, right: Frame, leftCount: number, rightCount: number, sections: { any } }?,
 		_ctx = ctx,
 		_onSelect = onSelect,
 	}, Tab)
@@ -290,6 +292,41 @@ function Tab.new(
 		end
 	end))
 
+	local function updateResponsiveColumns()
+		local pageW = page.AbsoluteSize.X
+		if pageW <= 0 then
+			return
+		end
+		local shouldStack = pageW < 520
+		if shouldStack ~= self._stackedMobile then
+			self._stackedMobile = shouldStack
+			if shouldStack then
+				self._pagePadding.PaddingTop = UDim.new(0, 12)
+				self._pagePadding.PaddingRight = UDim.new(0, 12)
+				self._pagePadding.PaddingBottom = UDim.new(0, 18)
+				self._pagePadding.PaddingLeft = UDim.new(0, 12)
+			else
+				self._pagePadding.PaddingTop = UDim.new(0, 16)
+				self._pagePadding.PaddingRight = UDim.new(0, 20)
+				self._pagePadding.PaddingBottom = UDim.new(0, 22)
+				self._pagePadding.PaddingLeft = UDim.new(0, 20)
+			end
+			for _, split in ipairs(self._splitRows) do
+				if shouldStack then
+					split.layout.FillDirection = Enum.FillDirection.Vertical
+					split.left.Size = UDim2.new(1, 0, 0, 0)
+					split.right.Size = UDim2.new(1, 0, 0, 0)
+				else
+					split.layout.FillDirection = Enum.FillDirection.Horizontal
+					split.left.Size = UDim2.new(0.5, -8, 0, 0)
+					split.right.Size = UDim2.new(0.5, -8, 0, 0)
+				end
+			end
+		end
+	end
+	ctx.Maid:GiveTask(page:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateResponsiveColumns))
+	task.defer(updateResponsiveColumns)
+
 	return self
 end
 
@@ -337,7 +374,7 @@ function Tab:_setActive(active: boolean)
 		Utility.Tween(self._activePill, {
 			Size = UDim2.fromOffset(3, 16),
 			BackgroundTransparency = 0,
-		}, Utility.TweenSmooth)
+		}, Utility.TweenSpring)
 		Utility.Tween(self._buttonLabel, { TextColor3 = Theme.Current.TextPrimary }, Utility.TweenFast)
 		if self._tabIcon then
 			self._tabIcon:SetColor(Theme.Current.TextPrimary, true)
@@ -420,17 +457,19 @@ function Tab:NewSplitRow()
 		Parent = self._page,
 	})
 
-	Utility.Create("UIListLayout", {
-		FillDirection = Enum.FillDirection.Horizontal,
+	local rowLayout = Utility.Create("UIListLayout", {
+		FillDirection = if self._stackedMobile then Enum.FillDirection.Vertical else Enum.FillDirection.Horizontal,
 		VerticalAlignment = Enum.VerticalAlignment.Top,
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		Padding = UDim.new(0, 16),
 		Parent = row,
 	})
 
+	local colSize = if self._stackedMobile then UDim2.new(1, 0, 0, 0) else UDim2.new(0.5, -8, 0, 0)
+
 	local leftCol = Utility.Create("Frame", {
 		Name = "LeftColumn",
-		Size = UDim2.new(0.5, -8, 0, 0),
+		Size = colSize,
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
 		LayoutOrder = 1,
@@ -445,7 +484,7 @@ function Tab:NewSplitRow()
 
 	local rightCol = Utility.Create("Frame", {
 		Name = "RightColumn",
-		Size = UDim2.new(0.5, -8, 0, 0),
+		Size = colSize,
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
 		LayoutOrder = 2,
@@ -460,6 +499,7 @@ function Tab:NewSplitRow()
 
 	local splitObj = {
 		row = row,
+		layout = rowLayout,
 		left = leftCol,
 		right = rightCol,
 		leftCount = 0,

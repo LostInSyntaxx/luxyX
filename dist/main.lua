@@ -1064,7 +1064,7 @@ __modules["Core/Theme"] = function()
 	-- Backwards compatibility alias
 	Theme.Presets.Obsidian = Theme.Presets.Noir
 
-	-- Resolve modern crisp geometric sans-serif with safe fallback
+	-- Resolve modern crisp font with safe fallback (Kanit for Thai+Latin UI, Michroma/Orbitron style for Display)
 	local function resolveFont(family: string, weight: Enum.FontWeight, fallbackEnum: Enum.Font): Font
 		local ok, font = pcall(function()
 			return Font.new(family, weight, Enum.FontStyle.Normal)
@@ -1075,14 +1075,32 @@ __modules["Core/Theme"] = function()
 		return Font.fromEnum(fallbackEnum)
 	end
 
+	local KANIT_FAMILY = "rbxassetid://12187373592"
+	local DISPLAY_FAMILY = "rbxasset://fonts/families/Michroma.json"
+
 	Theme.Fonts = {
-		Regular = resolveFont("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Regular, Enum.Font.Gotham),
-		Medium = resolveFont("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Medium, Enum.Font.GothamMedium),
-		SemiBold = resolveFont("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.SemiBold, Enum.Font.GothamBold),
-		Bold = resolveFont("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Bold, Enum.Font.GothamBold),
-		ExtraBold = resolveFont("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.ExtraBold, Enum.Font.GothamBlack),
+		Regular = resolveFont(KANIT_FAMILY, Enum.FontWeight.Regular, Enum.Font.Gotham),
+		Medium = resolveFont(KANIT_FAMILY, Enum.FontWeight.Medium, Enum.Font.GothamMedium),
+		SemiBold = resolveFont(KANIT_FAMILY, Enum.FontWeight.SemiBold, Enum.Font.GothamBold),
+		Bold = resolveFont(KANIT_FAMILY, Enum.FontWeight.Bold, Enum.Font.GothamBold),
+		ExtraBold = resolveFont(KANIT_FAMILY, Enum.FontWeight.ExtraBold, Enum.Font.GothamBlack),
+		Display = resolveFont(DISPLAY_FAMILY, Enum.FontWeight.Bold, Enum.Font.Michroma),
 		Mono = resolveFont("rbxasset://fonts/families/RobotoMono.json", Enum.FontWeight.Medium, Enum.Font.Code),
 	}
+
+	-- Optional helper to override UI or Display font family (e.g. custom Creator Store Orbitron rbxassetid://)
+	function Theme.SetFonts(uiFamily: string?, displayFamily: string?)
+		if uiFamily and uiFamily ~= "" then
+			Theme.Fonts.Regular = resolveFont(uiFamily, Enum.FontWeight.Regular, Enum.Font.Gotham)
+			Theme.Fonts.Medium = resolveFont(uiFamily, Enum.FontWeight.Medium, Enum.Font.GothamMedium)
+			Theme.Fonts.SemiBold = resolveFont(uiFamily, Enum.FontWeight.SemiBold, Enum.Font.GothamBold)
+			Theme.Fonts.Bold = resolveFont(uiFamily, Enum.FontWeight.Bold, Enum.Font.GothamBold)
+			Theme.Fonts.ExtraBold = resolveFont(uiFamily, Enum.FontWeight.ExtraBold, Enum.Font.GothamBlack)
+		end
+		if displayFamily and displayFamily ~= "" then
+			Theme.Fonts.Display = resolveFont(displayFamily, Enum.FontWeight.Bold, Enum.Font.Michroma)
+		end
+	end
 
 	-- Active theme table (Noir #0A0A0A + #171717 + #FFFFFF white buttons by default)
 	Theme.Current = table.clone(Theme.Presets.Noir) :: ThemePalette
@@ -1179,9 +1197,11 @@ __modules["Core/Utility"] = function()
 
 	local Utility = {}
 
-	Utility.TweenFast = TweenInfo.new(0.14, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
-	Utility.TweenSmooth = TweenInfo.new(0.22, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
-	Utility.TweenBounce = TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+	Utility.TweenFast = TweenInfo.new(0.14, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+	Utility.TweenSmooth = TweenInfo.new(0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+	Utility.TweenBounce = TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	Utility.TweenSpring = TweenInfo.new(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	Utility.TweenExit = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 
 	function Utility.Create(className: string, props: { [string]: any }?, children: { Instance }?): any
 		local inst = Instance.new(className)
@@ -1717,6 +1737,25 @@ __modules["Overlays/KeySystem"] = function()
 		})
 		Utility.Corner(modal, 14)
 		Utility.Stroke(modal, "WindowBorder", 1)
+
+		-- Responsive scaling for narrow/short mobile screens
+		local modalScale = Utility.Create("UIScale", {
+			Name = "ResponsiveScale",
+			Scale = 1,
+			Parent = modal,
+		})
+		local function updateModalScale()
+			local cam = workspace.CurrentCamera
+			local vp = if cam and cam.ViewportSize.X > 0 then cam.ViewportSize else Vector2.new(1280, 720)
+			local scaleX = math.min(1, (vp.X - 24) / math.max(1, modalWidth))
+			local scaleY = math.min(1, (vp.Y - 24) / 380)
+			modalScale.Scale = math.clamp(math.min(scaleX, scaleY), 0.55, 1)
+		end
+		updateModalScale()
+		local cam = workspace.CurrentCamera
+		if cam then
+			maid:GiveTask(cam:GetPropertyChangedSignal("ViewportSize"):Connect(updateModalScale))
+		end
 
 		-- Optional Left Thumbnail Panel (matches Thumbnail = { Image, Title, Width })
 		if hasThumbnail and thumbOpts then
@@ -2318,6 +2357,20 @@ __modules["Overlays/Notification"] = function()
 			Parent = container,
 		})
 
+		local function updateContainerBounds()
+			local cam = workspace.CurrentCamera
+			local vp = if cam and cam.ViewportSize.X > 0 then cam.ViewportSize else Vector2.new(1280, 720)
+			local margin = if vp.X < 540 or vp.Y < 480 then 12 else 20
+			local width = math.min(320, math.max(220, math.round(vp.X - margin * 2)))
+			container.Position = UDim2.new(1, -margin, 1, -margin)
+			container.Size = UDim2.new(0, width, 1, -margin * 2)
+		end
+		updateContainerBounds()
+		local cam = workspace.CurrentCamera
+		if cam then
+			maid:GiveTask(cam:GetPropertyChangedSignal("ViewportSize"):Connect(updateContainerBounds))
+		end
+
 		maid:GiveTask(container)
 
 		return setmetatable({
@@ -2383,7 +2436,7 @@ __modules["Overlays/Notification"] = function()
 			ZIndex = 182,
 			Parent = card,
 		})
-		Utility.Padding(body, 11, 12, 14, 18)
+		Utility.Padding(body, 11, 12, 16, 18)
 		Utility.Create("UIListLayout", {
 			FillDirection = Enum.FillDirection.Vertical,
 			SortOrder = Enum.SortOrder.LayoutOrder,
@@ -2450,17 +2503,18 @@ __modules["Overlays/Notification"] = function()
 			})
 		end
 
-		-- Bottom progress bar
+		-- Inset pill bottom progress bar (fits cleanly inside rounded card corners)
 		local progressBg = Utility.Create("Frame", {
 			Name = "ProgressBg",
 			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.fromScale(0, 1),
-			Size = UDim2.new(1, 0, 0, 2),
-			BackgroundTransparency = 0.75,
+			Position = UDim2.new(0, 12, 1, -5),
+			Size = UDim2.new(1, -24, 0, 3),
+			BackgroundTransparency = 0.82,
 			BackgroundColor3 = accentColor,
 			ZIndex = 183,
 			Parent = card,
 		})
+		Utility.Pill(progressBg)
 
 		local progressFill = Utility.Create("Frame", {
 			Name = "Fill",
@@ -2469,12 +2523,20 @@ __modules["Overlays/Notification"] = function()
 			ZIndex = 184,
 			Parent = progressBg,
 		})
+		Utility.Pill(progressFill)
 
-		-- Animate in
+		local cardScale = Utility.Create("UIScale", {
+			Name = "ToastScale",
+			Scale = 0.94,
+			Parent = card,
+		})
+
+		-- Animate in with crisp spring slide + scale
 		Utility.Tween(card, {
 			Position = UDim2.fromOffset(0, 0),
 			BackgroundTransparency = 0.04,
-		}, Utility.TweenSmooth)
+		}, Utility.TweenSpring)
+		Utility.Tween(cardScale, { Scale = 1 }, Utility.TweenSpring)
 		Utility.Tween(stroke, { Transparency = 0 }, Utility.TweenSmooth)
 		Utility.Tween(accentBar, { BackgroundTransparency = 0 }, Utility.TweenSmooth)
 		Utility.Tween(titleLabel, { TextTransparency = 0 }, Utility.TweenSmooth)
@@ -2483,6 +2545,19 @@ __modules["Overlays/Notification"] = function()
 		end
 
 		local dismissed = false
+		card.MouseEnter:Connect(function()
+			if not dismissed then
+				Utility.Tween(stroke, { Color = Theme.Current.CardBorderHover }, Utility.TweenFast)
+				Utility.Tween(card, { BackgroundColor3 = Theme.Current.SurfaceHover }, Utility.TweenFast)
+			end
+		end)
+		card.MouseLeave:Connect(function()
+			if not dismissed then
+				Utility.Tween(stroke, { Color = Theme.Current.CardBorder }, Utility.TweenFast)
+				Utility.Tween(card, { BackgroundColor3 = Theme.Current.Surface }, Utility.TweenFast)
+			end
+		end)
+
 		local function dismiss()
 			if dismissed then
 				return
@@ -2491,12 +2566,15 @@ __modules["Overlays/Notification"] = function()
 			Utility.Tween(card, {
 				Position = UDim2.fromOffset(36, 0),
 				BackgroundTransparency = 1,
-			}, Utility.TweenFast)
-			Utility.Tween(stroke, { Transparency = 1 }, Utility.TweenFast)
-			Utility.Tween(accentBar, { BackgroundTransparency = 1 }, Utility.TweenFast)
-			Utility.Tween(titleLabel, { TextTransparency = 1 }, Utility.TweenFast)
+			}, Utility.TweenExit)
+			Utility.Tween(cardScale, { Scale = 0.94 }, Utility.TweenExit)
+			Utility.Tween(stroke, { Transparency = 1 }, Utility.TweenExit)
+			Utility.Tween(accentBar, { BackgroundTransparency = 1 }, Utility.TweenExit)
+			Utility.Tween(progressBg, { BackgroundTransparency = 1 }, Utility.TweenExit)
+			Utility.Tween(progressFill, { BackgroundTransparency = 1 }, Utility.TweenExit)
+			Utility.Tween(titleLabel, { TextTransparency = 1 }, Utility.TweenExit)
 			if contentLabel then
-				Utility.Tween(contentLabel, { TextTransparency = 1 }, Utility.TweenFast)
+				Utility.Tween(contentLabel, { TextTransparency = 1 }, Utility.TweenExit)
 			end
 			task.delay(0.18, function()
 				if wrapper.Parent then
@@ -4927,7 +5005,7 @@ __modules["Components/Overview"] = function()
 			LayoutOrder = 2,
 			Parent = container,
 		})
-		Utility.Create("UIListLayout", {
+		local row2Layout = Utility.Create("UIListLayout", {
 			FillDirection = Enum.FillDirection.Horizontal,
 			VerticalAlignment = Enum.VerticalAlignment.Center,
 			SortOrder = Enum.SortOrder.LayoutOrder,
@@ -5243,7 +5321,7 @@ __modules["Components/Overview"] = function()
 			LayoutOrder = 3,
 			Parent = container,
 		})
-		Utility.Create("UIListLayout", {
+		local row3Layout = Utility.Create("UIListLayout", {
 			FillDirection = Enum.FillDirection.Horizontal,
 			VerticalAlignment = Enum.VerticalAlignment.Center,
 			SortOrder = Enum.SortOrder.LayoutOrder,
@@ -5653,6 +5731,62 @@ __modules["Components/Overview"] = function()
 		table.insert(self._connections, renderConn)
 		ctx.Maid:GiveTask(renderConn)
 
+		-- Responsive Bento stacking for narrow/mobile viewports
+		local stackedOverview: boolean? = nil
+		local function updateOverviewLayout()
+			local w = container.AbsoluteSize.X
+			if w <= 0 then
+				return
+			end
+			local shouldStack = w < 480
+			if stackedOverview == shouldStack then
+				return
+			end
+			stackedOverview = shouldStack
+
+			if shouldStack then
+				if heroWatermark then
+					heroWatermark.Visible = false
+				end
+				heroContent.Size = UDim2.new(1, 0, 1, 0)
+				heroPlayerName.TextSize = 21
+
+				row2.AutomaticSize = Enum.AutomaticSize.Y
+				row2.Size = UDim2.new(1, 0, 0, 0)
+				row2Layout.FillDirection = Enum.FillDirection.Vertical
+				profileCard.Size = UDim2.new(1, 0, 0, 174)
+				expCard.Size = UDim2.new(1, 0, 0, 174)
+
+				row3.AutomaticSize = Enum.AutomaticSize.Y
+				row3.Size = UDim2.new(1, 0, 0, 0)
+				row3Layout.FillDirection = Enum.FillDirection.Vertical
+				sessionCard.Size = UDim2.new(1, 0, 0, 118)
+				perfCard.Size = UDim2.new(1, 0, 0, 126)
+			else
+				if heroWatermark then
+					heroWatermark.Visible = true
+				end
+				heroContent.Size = UDim2.new(1, -130, 1, 0)
+				heroPlayerName.TextSize = 26
+
+				row2.AutomaticSize = Enum.AutomaticSize.None
+				row2.Size = UDim2.new(1, 0, 0, 180)
+				row2Layout.FillDirection = Enum.FillDirection.Horizontal
+				profileCard.Size = UDim2.new(0.5, halfOffset, 1, 0)
+				expCard.Size = UDim2.new(0.5, halfOffset, 1, 0)
+
+				row3.AutomaticSize = Enum.AutomaticSize.None
+				row3.Size = UDim2.new(1, 0, 0, 126)
+				row3Layout.FillDirection = Enum.FillDirection.Horizontal
+				sessionCard.Size = UDim2.new(0.5, halfOffset, 1, 0)
+				perfCard.Size = UDim2.new(0.5, halfOffset, 1, 0)
+			end
+		end
+		local resizeConn = container:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateOverviewLayout)
+		table.insert(self._connections, resizeConn)
+		ctx.Maid:GiveTask(resizeConn)
+		task.defer(updateOverviewLayout)
+
 		return self
 	end
 
@@ -5769,8 +5903,17 @@ __modules["Components/Slider"] = function()
 			Parent = parent,
 		})
 		Utility.Corner(card, 9)
-		Utility.Stroke(card, "InsetBorder", 1)
-		Utility.Padding(card, 10, 13, 10, 13)
+		local cardStroke = Utility.Stroke(card, "InsetBorder", 1, 0.45)
+		Utility.Padding(card, 10, 12, 10, 12)
+
+		ctx.Maid:GiveTask(card.MouseEnter:Connect(function()
+			Utility.Tween(card, { BackgroundColor3 = Theme.Current.InsetHover }, Utility.TweenFast)
+			Utility.Tween(cardStroke, { Color = Theme.Current.CardBorderHover, Transparency = 0 }, Utility.TweenFast)
+		end))
+		ctx.Maid:GiveTask(card.MouseLeave:Connect(function()
+			Utility.Tween(card, { BackgroundColor3 = Theme.Current.InsetBackground }, Utility.TweenFast)
+			Utility.Tween(cardStroke, { Color = Theme.Current.InsetBorder, Transparency = 0.45 }, Utility.TweenFast)
+		end))
 
 		-- Top Header Row
 		local headerRow = Utility.Create("Frame", {
@@ -5800,9 +5943,9 @@ __modules["Components/Slider"] = function()
 			AutomaticSize = Enum.AutomaticSize.X,
 			BackgroundTransparency = 1,
 			Text = opts.Title or "Slider",
-			TextSize = 13,
+			TextSize = 12,
 			TextXAlignment = Enum.TextXAlignment.Left,
-			FontFace = Theme.Fonts.SemiBold,
+			FontFace = Theme.Fonts.Medium,
 			LayoutOrder = 1,
 			ThemeBind = {
 				TextColor3 = "TextPrimary",
@@ -5916,7 +6059,7 @@ __modules["Components/Slider"] = function()
 				or input.UserInputType == Enum.UserInputType.Touch
 			then
 				dragging = true
-				Utility.Tween(knob, { Size = UDim2.fromOffset(16, 16) }, Utility.TweenFast)
+				Utility.Tween(knob, { Size = UDim2.fromOffset(17, 17) }, Utility.TweenSpring)
 				updateFromX(input.Position.X)
 			end
 		end))
@@ -6432,7 +6575,7 @@ __modules["Components/Toggle"] = function()
 		Utility.Tween(self._knob, {
 			Position = UDim2.new(0, if newVal then 22 else 3, 0.5, 0),
 			BackgroundColor3 = if newVal then Theme.Current.ToggleKnobOn else Theme.Current.ToggleKnobOff,
-		}, Utility.TweenSmooth)
+		}, Utility.TweenSpring)
 
 		if not silent then
 			self.Changed:Fire(newVal)
@@ -7103,7 +7246,7 @@ __modules["Layout/Tab"] = function()
 			},
 			Parent = contentParent,
 		})
-		Utility.Padding(page, 16, 20, 22, 20)
+		local pagePadding = Utility.Padding(page, 16, 20, 22, 20)
 
 		Utility.Create("UIListLayout", {
 			FillDirection = Enum.FillDirection.Vertical,
@@ -7176,6 +7319,8 @@ __modules["Layout/Tab"] = function()
 			_contentLayout = contentLayout,
 			_tabIcon = tabIcon,
 			_page = page,
+			_pagePadding = pagePadding,
+			_stackedMobile = false,
 			_pageTitle = pageTitle,
 			_pageDesc = pageDesc,
 			_selected = false,
@@ -7183,8 +7328,8 @@ __modules["Layout/Tab"] = function()
 			_compact = false,
 			_orderCounter = 1,
 			_sections = {} :: { any },
-			_splitRows = {} :: { { row: Frame, left: Frame, right: Frame, sections: { any } } },
-			_activeSplitRow = nil :: { row: Frame, left: Frame, right: Frame, leftCount: number, rightCount: number, sections: { any } }?,
+			_splitRows = {} :: { { row: Frame, layout: UIListLayout, left: Frame, right: Frame, sections: { any } } },
+			_activeSplitRow = nil :: { row: Frame, layout: UIListLayout, left: Frame, right: Frame, leftCount: number, rightCount: number, sections: { any } }?,
 			_ctx = ctx,
 			_onSelect = onSelect,
 		}, Tab)
@@ -7242,6 +7387,41 @@ __modules["Layout/Tab"] = function()
 			end
 		end))
 
+		local function updateResponsiveColumns()
+			local pageW = page.AbsoluteSize.X
+			if pageW <= 0 then
+				return
+			end
+			local shouldStack = pageW < 520
+			if shouldStack ~= self._stackedMobile then
+				self._stackedMobile = shouldStack
+				if shouldStack then
+					self._pagePadding.PaddingTop = UDim.new(0, 12)
+					self._pagePadding.PaddingRight = UDim.new(0, 12)
+					self._pagePadding.PaddingBottom = UDim.new(0, 18)
+					self._pagePadding.PaddingLeft = UDim.new(0, 12)
+				else
+					self._pagePadding.PaddingTop = UDim.new(0, 16)
+					self._pagePadding.PaddingRight = UDim.new(0, 20)
+					self._pagePadding.PaddingBottom = UDim.new(0, 22)
+					self._pagePadding.PaddingLeft = UDim.new(0, 20)
+				end
+				for _, split in ipairs(self._splitRows) do
+					if shouldStack then
+						split.layout.FillDirection = Enum.FillDirection.Vertical
+						split.left.Size = UDim2.new(1, 0, 0, 0)
+						split.right.Size = UDim2.new(1, 0, 0, 0)
+					else
+						split.layout.FillDirection = Enum.FillDirection.Horizontal
+						split.left.Size = UDim2.new(0.5, -8, 0, 0)
+						split.right.Size = UDim2.new(0.5, -8, 0, 0)
+					end
+				end
+			end
+		end
+		ctx.Maid:GiveTask(page:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateResponsiveColumns))
+		task.defer(updateResponsiveColumns)
+
 		return self
 	end
 
@@ -7289,7 +7469,7 @@ __modules["Layout/Tab"] = function()
 			Utility.Tween(self._activePill, {
 				Size = UDim2.fromOffset(3, 16),
 				BackgroundTransparency = 0,
-			}, Utility.TweenSmooth)
+			}, Utility.TweenSpring)
 			Utility.Tween(self._buttonLabel, { TextColor3 = Theme.Current.TextPrimary }, Utility.TweenFast)
 			if self._tabIcon then
 				self._tabIcon:SetColor(Theme.Current.TextPrimary, true)
@@ -7372,17 +7552,19 @@ __modules["Layout/Tab"] = function()
 			Parent = self._page,
 		})
 
-		Utility.Create("UIListLayout", {
-			FillDirection = Enum.FillDirection.Horizontal,
+		local rowLayout = Utility.Create("UIListLayout", {
+			FillDirection = if self._stackedMobile then Enum.FillDirection.Vertical else Enum.FillDirection.Horizontal,
 			VerticalAlignment = Enum.VerticalAlignment.Top,
 			SortOrder = Enum.SortOrder.LayoutOrder,
 			Padding = UDim.new(0, 16),
 			Parent = row,
 		})
 
+		local colSize = if self._stackedMobile then UDim2.new(1, 0, 0, 0) else UDim2.new(0.5, -8, 0, 0)
+
 		local leftCol = Utility.Create("Frame", {
 			Name = "LeftColumn",
-			Size = UDim2.new(0.5, -8, 0, 0),
+			Size = colSize,
 			AutomaticSize = Enum.AutomaticSize.Y,
 			BackgroundTransparency = 1,
 			LayoutOrder = 1,
@@ -7397,7 +7579,7 @@ __modules["Layout/Tab"] = function()
 
 		local rightCol = Utility.Create("Frame", {
 			Name = "RightColumn",
-			Size = UDim2.new(0.5, -8, 0, 0),
+			Size = colSize,
 			AutomaticSize = Enum.AutomaticSize.Y,
 			BackgroundTransparency = 1,
 			LayoutOrder = 2,
@@ -7412,6 +7594,7 @@ __modules["Layout/Tab"] = function()
 
 		local splitObj = {
 			row = row,
+			layout = rowLayout,
 			left = leftCol,
 			right = rightCol,
 			leftCount = 0,
@@ -7573,12 +7756,40 @@ __modules["Layout/Window"] = function()
 		local showSearch = if opts.ShowSearch == nil then true else opts.ShowSearch
 		local titleText = opts.Title or "luxyX"
 
+		local function getViewportSize(): Vector2
+			local cam = workspace.CurrentCamera
+			if cam and cam.ViewportSize.X > 0 and cam.ViewportSize.Y > 0 then
+				return cam.ViewportSize
+			end
+			return Vector2.new(1280, 720)
+		end
+
+		local isTouchOnly = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+
+		local function computeResponsiveSize(targetSize: UDim2): UDim2
+			local vp = getViewportSize()
+			local padX = if vp.X < 640 then 16 else 28
+			local padY = if vp.Y < 500 then 20 else 36
+			local maxFitW = math.max(300, math.round(vp.X - padX))
+			local maxFitH = math.max(260, math.round(vp.Y - padY))
+			local w = math.min(targetSize.X.Offset, maxFitW)
+			local h = math.min(targetSize.Y.Offset, maxFitH)
+			return UDim2.fromOffset(w, h)
+		end
+
+		local function getDockTopY(): number
+			local vp = getViewportSize()
+			return if isTouchOnly or vp.Y < 500 then 48 else 16
+		end
+
+		local initialSize = computeResponsiveSize(defaultSize)
+
 		-- Main Window Container (#0A0A0A pure carbon shell)
 		local mainFrame = Utility.Create("Frame", {
 			Name = "MainWindow",
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
-			Size = defaultSize,
+			Size = initialSize,
 			ClipsDescendants = true,
 			ThemeBind = {
 				BackgroundColor3 = "WindowBackground",
@@ -7586,6 +7797,12 @@ __modules["Layout/Window"] = function()
 			Parent = screenGui,
 		})
 		Utility.Corner(mainFrame, 14)
+
+		local mainScale = Utility.Create("UIScale", {
+			Name = "WindowScale",
+			Scale = 1,
+			Parent = mainFrame,
+		})
 
 		-- Crisp top-layer 360-degree rounded border overlay (prevents any child from overlapping outer stroke)
 		local borderOverlay = Utility.Create("Frame", {
@@ -7738,10 +7955,10 @@ __modules["Layout/Window"] = function()
 			Size = UDim2.new(1, 0, 0, 18),
 			BackgroundTransparency = 1,
 			Text = titleText,
-			TextSize = 15,
+			TextSize = 14,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
-			FontFace = Theme.Fonts.ExtraBold,
+			FontFace = Theme.Fonts.Display,
 			LayoutOrder = 1,
 			ThemeBind = {
 				TextColor3 = "TextPrimary",
@@ -8175,7 +8392,7 @@ __modules["Layout/Window"] = function()
 			Name = "RestoreDock",
 			AnchorPoint = Vector2.new(0.5, 0),
 			Position = UDim2.new(0.5, 0, 0, 16),
-			Size = UDim2.fromOffset(290, 44),
+			Size = UDim2.fromOffset(312, 46),
 			Visible = false,
 			ZIndex = 120,
 			ThemeBind = {
@@ -8183,12 +8400,25 @@ __modules["Layout/Window"] = function()
 			},
 			Parent = screenGui,
 		})
-		Utility.Corner(restoreDock, 12)
-		Utility.Stroke(restoreDock, "CardBorder", 1)
-		Utility.Padding(restoreDock, 0, 8, 0, 10)
+		Utility.Corner(restoreDock, 14)
+		local dockStroke = Utility.Stroke(restoreDock, "CardBorder", 1)
+		Utility.Padding(restoreDock, 0, 9, 0, 12)
+
+		local dockScale = Utility.Create("UIScale", {
+			Name = "DockScale",
+			Scale = 1,
+			Parent = restoreDock,
+		})
+
+		maid:GiveTask(restoreDock.MouseEnter:Connect(function()
+			Utility.Tween(dockStroke, { Color = Theme.Current.CardBorderHover }, Utility.TweenFast)
+		end))
+		maid:GiveTask(restoreDock.MouseLeave:Connect(function()
+			Utility.Tween(dockStroke, { Color = Theme.Current.CardBorder }, Utility.TweenFast)
+		end))
 
 		local dockLeft = Utility.Create("Frame", {
-			Size = UDim2.new(1, -180, 1, 0),
+			Size = UDim2.new(0, 104, 1, 0),
 			BackgroundTransparency = 1,
 			ZIndex = 121,
 			Parent = restoreDock,
@@ -8254,34 +8484,45 @@ __modules["Layout/Window"] = function()
 			Size = UDim2.new(1, if logoAsset then -34 else -30, 1, 0),
 			BackgroundTransparency = 1,
 			Text = titleText,
-			TextSize = 13,
+			TextSize = 12,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
-			FontFace = Theme.Fonts.Bold,
+			FontFace = Theme.Fonts.Display,
 			LayoutOrder = 2,
 			ZIndex = 121,
 			ThemeBind = { TextColor3 = "TextPrimary" },
 			Parent = dockLeft,
 		})
 
+		-- Subtle hairline separator between brand and live telemetry
+		Utility.Create("Frame", {
+			Name = "DockDivider",
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 106, 0.5, 0),
+			Size = UDim2.fromOffset(1, 18),
+			ZIndex = 121,
+			ThemeBind = { BackgroundColor3 = "Divider" },
+			Parent = restoreDock,
+		})
+
 		local dockPerformanceDot = Utility.Create("Frame", {
 			Name = "PerformanceDot",
 			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 116, 0.5, 0),
-			Size = UDim2.fromOffset(8, 8),
-			BackgroundColor3 = Color3.fromRGB(42, 147, 218),
+			Position = UDim2.new(0, 118, 0.5, 0),
+			Size = UDim2.fromOffset(7, 7),
+			BackgroundColor3 = Theme.Current.Success,
 			ZIndex = 121,
 			Parent = restoreDock,
 		})
 		Utility.Pill(dockPerformanceDot)
 		local dockPerformance = Utility.Create("TextLabel", {
 			Name = "Performance",
-			Position = UDim2.new(0, 130, 0, 0),
-			Size = UDim2.fromOffset(78, 44),
+			Position = UDim2.new(0, 131, 0, 0),
+			Size = UDim2.fromOffset(90, 46),
 			BackgroundTransparency = 1,
 			Text = "-- FPS · --ms",
-			TextSize = 10,
-			FontFace = Theme.Fonts.Medium,
+			TextSize = 11,
+			FontFace = Theme.Fonts.Mono,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			ThemeBind = { TextColor3 = "TextSecondary" },
 			ZIndex = 121,
@@ -8292,7 +8533,7 @@ __modules["Layout/Window"] = function()
 			Name = "RestoreBtn",
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, 0, 0.5, 0),
-			Size = UDim2.fromOffset(72, 28),
+			Size = UDim2.fromOffset(68, 30),
 			Text = "Open",
 			TextSize = 12,
 			FontFace = Theme.Fonts.Bold,
@@ -8303,13 +8544,19 @@ __modules["Layout/Window"] = function()
 			},
 			Parent = restoreDock,
 		})
-		Utility.Corner(restoreBtn, 7)
+		Utility.Corner(restoreBtn, 9)
 
 		maid:GiveTask(restoreBtn.MouseEnter:Connect(function()
 			Utility.Tween(restoreBtn, { BackgroundColor3 = Theme.Current.ButtonHover }, Utility.TweenFast)
 		end))
 		maid:GiveTask(restoreBtn.MouseLeave:Connect(function()
 			Utility.Tween(restoreBtn, { BackgroundColor3 = Theme.Current.ButtonBackground }, Utility.TweenFast)
+		end))
+		maid:GiveTask(restoreBtn.MouseButton1Down:Connect(function()
+			Utility.Tween(restoreBtn, { BackgroundColor3 = Theme.Current.ButtonActive }, Utility.TweenFast)
+		end))
+		maid:GiveTask(restoreBtn.MouseButton1Up:Connect(function()
+			Utility.Tween(restoreBtn, { BackgroundColor3 = Theme.Current.ButtonHover }, Utility.TweenFast)
 		end))
 
 		Utility.MakeDraggable(restoreDock, restoreDock, maid)
@@ -8362,6 +8609,8 @@ __modules["Layout/Window"] = function()
 			_badgeLabel = badgeLabel,
 			_dockTitle = dockTitle,
 			_restoreDock = restoreDock,
+			_dockScale = dockScale,
+			_mainScale = mainScale,
 			_sidebar = sidebar,
 			_sidebarExpandedWidth = sidebarExpandedWidth,
 			_sidebarCollapsed = false,
@@ -8391,8 +8640,12 @@ __modules["Layout/Window"] = function()
 			_visible = true,
 			_unlocked = true,
 			_destroyed = false,
-			_savedSize = defaultSize,
+			_savedSize = initialSize,
+			_desiredSize = defaultSize,
 			_savedPosition = UDim2.fromScale(0.5, 0.5),
+			_isTouchOnly = isTouchOnly,
+			_getDockTopY = getDockTopY,
+			_computeResponsiveSize = computeResponsiveSize,
 			_tabMaxWidth = opts.TabMaxWidth,
 			_library = library,
 			_logoLetter = logoLetter,
@@ -8438,6 +8691,11 @@ __modules["Layout/Window"] = function()
 				end
 			end
 			dockPerformance.Text = string.format("%d FPS · %dms", fps, pingMs)
+			local dotColor = if fps >= 50 and pingMs <= 100
+				then Theme.Current.Success
+				elseif fps >= 30 and pingMs <= 180 then Theme.Current.Warning
+				else Theme.Current.Danger
+			Utility.Tween(dockPerformanceDot, { BackgroundColor3 = dotColor }, Utility.TweenSmooth)
 			sampledFrames = 0
 			sampleElapsed = 0
 		end))
@@ -8463,11 +8721,73 @@ __modules["Layout/Window"] = function()
 		Utility.MakeDraggable(topBar, mainFrame, maid, onDragStart)
 		Utility.MakeDraggable(sidebarHeader, mainFrame, maid, onDragStart)
 
-		-- Resizing
-		Utility.MakeResizable(resizeBtn, mainFrame, minSize, maxSize, maid, function(newSize)
+		-- Resizing (adapts minimum size for compact screens)
+		local effectiveMinSize = Vector2.new(math.min(minSize.X, 340), math.min(minSize.Y, 280))
+		Utility.MakeResizable(resizeBtn, mainFrame, effectiveMinSize, maxSize, maid, function(newSize)
 			self._savedSize = UDim2.fromOffset(newSize.X, newSize.Y)
+			self._desiredSize = self._savedSize
 			self._maximized = false
 		end)
+
+		-- Live responsive viewport listener (handles mobile portrait/landscape rotation & small windows)
+		local function applyResponsiveViewport()
+			if self._destroyed then
+				return
+			end
+			local vp = getViewportSize()
+			local compactViewport = vp.X < 700 or vp.Y < 480
+
+			if self._maximized then
+				mainFrame.Size = UDim2.fromOffset(
+					math.round(vp.X * (if compactViewport then 0.96 else 0.92)),
+					math.round(vp.Y * (if compactViewport then 0.92 else 0.9))
+				)
+				mainFrame.Position = UDim2.fromScale(0.5, 0.5)
+			else
+				local fitted = computeResponsiveSize(self._desiredSize)
+				mainFrame.Size = fitted
+				self._savedSize = fitted
+				if compactViewport then
+					mainFrame.Position = UDim2.fromScale(0.5, 0.5)
+				end
+			end
+
+			-- Fit Restore Dock width & safe top offset for mobile topbar
+			local dockW = math.min(312, math.max(240, math.round(vp.X - 24)))
+			restoreDock.Size = UDim2.fromOffset(dockW, 46)
+			if self._minimized then
+				restoreDock.Position = UDim2.new(0.5, 0, 0, getDockTopY())
+			end
+
+			-- Hide resize corner on touch-only compact phones to avoid accidental drags
+			resizeBtn.Visible = not (isTouchOnly and compactViewport)
+
+			-- Auto-collapse sidebar on narrow screens so content has full room
+			if mainFrame.Size.X.Offset < 620 and not self._sidebarCollapsed then
+				self:SetSidebarCollapsed(true)
+			end
+		end
+
+		local vpConn: RBXScriptConnection? = nil
+		local function bindCameraViewport()
+			if vpConn then
+				vpConn:Disconnect()
+				vpConn = nil
+			end
+			local cam = workspace.CurrentCamera
+			if cam then
+				vpConn = cam:GetPropertyChangedSignal("ViewportSize"):Connect(applyResponsiveViewport)
+				maid:GiveTask(function()
+					if vpConn then
+						vpConn:Disconnect()
+						vpConn = nil
+					end
+				end)
+			end
+			applyResponsiveViewport()
+		end
+		maid:GiveTask(workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindCameraViewport))
+		bindCameraViewport()
 
 		-- Window controls
 		maid:GiveTask(closeBtn.MouseButton1Click:Connect(function()
@@ -8477,6 +8797,9 @@ __modules["Layout/Window"] = function()
 			end
 			if self.CloseBehavior == "Destroy" then
 				self:Destroy()
+			elseif isTouchOnly then
+				-- On mobile (no hardware ToggleKey), minimize to floating Restore Dock so user can always reopen
+				self:SetMinimized(true)
 			else
 				self:SetVisible(false)
 				local keyName = if self.ToggleKey then self.ToggleKey.Name else "Keybind"
@@ -8518,11 +8841,8 @@ __modules["Layout/Window"] = function()
 		end))
 
 		local function playEntrance()
-			mainFrame.Size = UDim2.fromOffset(
-				math.max(minSize.X, math.round(defaultSize.X.Offset * 0.96)),
-				math.max(minSize.Y, math.round(defaultSize.Y.Offset * 0.96))
-			)
-			Utility.Tween(mainFrame, { Size = defaultSize }, Utility.TweenBounce)
+			mainScale.Scale = 0.94
+			Utility.Tween(mainScale, { Scale = 1 }, Utility.TweenSpring)
 		end
 
 		-- Optional Key System Gate
@@ -8770,14 +9090,25 @@ __modules["Layout/Window"] = function()
 
 		if minimized then
 			self._tooltip:Hide()
-			self.MainFrame.Visible = false
+			Utility.Tween(self._mainScale, { Scale = 0.93 }, Utility.TweenExit)
+			task.delay(0.14, function()
+				if self._minimized and not self._destroyed then
+					self.MainFrame.Visible = false
+					self._mainScale.Scale = 1
+				end
+			end)
 			self._restoreDock.Visible = true
-			self._restoreDock.Position = UDim2.new(0.5, 0, 0, 6)
-			Utility.Tween(self._restoreDock, { Position = UDim2.new(0.5, 0, 0, 16) }, Utility.TweenSmooth)
+			local targetDockY = self._getDockTopY()
+			self._restoreDock.Position = UDim2.new(0.5, 0, 0, targetDockY - 18)
+			self._dockScale.Scale = 0.92
+			Utility.Tween(self._restoreDock, { Position = UDim2.new(0.5, 0, 0, targetDockY) }, Utility.TweenSpring)
+			Utility.Tween(self._dockScale, { Scale = 1 }, Utility.TweenSpring)
 		else
 			self._restoreDock.Visible = false
 			self.MainFrame.Visible = true
 			self._visible = true
+			self._mainScale.Scale = 0.94
+			Utility.Tween(self._mainScale, { Scale = 1 }, Utility.TweenSpring)
 		end
 	end
 
@@ -8809,11 +9140,21 @@ __modules["Layout/Window"] = function()
 
 	function Window:SetVisible(visible: boolean)
 		self._visible = visible
-		self.MainFrame.Visible = visible
-		if not visible then
+		if visible then
+			self.MainFrame.Visible = true
+			self._mainScale.Scale = 0.94
+			Utility.Tween(self._mainScale, { Scale = 1 }, Utility.TweenSpring)
+		else
 			self._restoreDock.Visible = false
 			self._minimized = false
 			self._tooltip:Hide()
+			Utility.Tween(self._mainScale, { Scale = 0.94 }, Utility.TweenExit)
+			task.delay(0.15, function()
+				if not self._visible and not self._destroyed then
+					self.MainFrame.Visible = false
+					self._mainScale.Scale = 1
+				end
+			end)
 		end
 	end
 

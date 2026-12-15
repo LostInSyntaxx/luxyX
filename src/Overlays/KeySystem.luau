@@ -283,6 +283,25 @@ function KeySystem.Show(
 	Utility.Corner(modal, 14)
 	Utility.Stroke(modal, "WindowBorder", 1)
 
+	-- Responsive scaling for narrow/short mobile screens
+	local modalScale = Utility.Create("UIScale", {
+		Name = "ResponsiveScale",
+		Scale = 1,
+		Parent = modal,
+	})
+	local function updateModalScale()
+		local cam = workspace.CurrentCamera
+		local vp = if cam and cam.ViewportSize.X > 0 then cam.ViewportSize else Vector2.new(1280, 720)
+		local scaleX = math.min(1, (vp.X - 24) / math.max(1, modalWidth))
+		local scaleY = math.min(1, (vp.Y - 24) / 380)
+		modalScale.Scale = math.clamp(math.min(scaleX, scaleY), 0.55, 1)
+	end
+	updateModalScale()
+	local cam = workspace.CurrentCamera
+	if cam then
+		maid:GiveTask(cam:GetPropertyChangedSignal("ViewportSize"):Connect(updateModalScale))
+	end
+
 	-- Optional Left Thumbnail Panel (matches Thumbnail = { Image, Title, Width })
 	if hasThumbnail and thumbOpts then
 		local thumbPanel = Utility.Create("Frame", {

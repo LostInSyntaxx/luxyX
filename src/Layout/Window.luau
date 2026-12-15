@@ -106,12 +106,40 @@ function Window.new(options: WindowOptions, library: any)
 	local showSearch = if opts.ShowSearch == nil then true else opts.ShowSearch
 	local titleText = opts.Title or "luxyX"
 
+	local function getViewportSize(): Vector2
+		local cam = workspace.CurrentCamera
+		if cam and cam.ViewportSize.X > 0 and cam.ViewportSize.Y > 0 then
+			return cam.ViewportSize
+		end
+		return Vector2.new(1280, 720)
+	end
+
+	local isTouchOnly = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+
+	local function computeResponsiveSize(targetSize: UDim2): UDim2
+		local vp = getViewportSize()
+		local padX = if vp.X < 640 then 16 else 28
+		local padY = if vp.Y < 500 then 20 else 36
+		local maxFitW = math.max(300, math.round(vp.X - padX))
+		local maxFitH = math.max(260, math.round(vp.Y - padY))
+		local w = math.min(targetSize.X.Offset, maxFitW)
+		local h = math.min(targetSize.Y.Offset, maxFitH)
+		return UDim2.fromOffset(w, h)
+	end
+
+	local function getDockTopY(): number
+		local vp = getViewportSize()
+		return if isTouchOnly or vp.Y < 500 then 48 else 16
+	end
+
+	local initialSize = computeResponsiveSize(defaultSize)
+
 	-- Main Window Container (#0A0A0A pure carbon shell)
 	local mainFrame = Utility.Create("Frame", {
 		Name = "MainWindow",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = defaultSize,
+		Size = initialSize,
 		ClipsDescendants = true,
 		ThemeBind = {
 			BackgroundColor3 = "WindowBackground",
@@ -119,6 +147,12 @@ function Window.new(options: WindowOptions, library: any)
 		Parent = screenGui,
 	})
 	Utility.Corner(mainFrame, 14)
+
+	local mainScale = Utility.Create("UIScale", {
+		Name = "WindowScale",
+		Scale = 1,
+		Parent = mainFrame,
+	})
 
 	-- Crisp top-layer 360-degree rounded border overlay (prevents any child from overlapping outer stroke)
 	local borderOverlay = Utility.Create("Frame", {
@@ -271,10 +305,10 @@ function Window.new(options: WindowOptions, library: any)
 		Size = UDim2.new(1, 0, 0, 18),
 		BackgroundTransparency = 1,
 		Text = titleText,
-		TextSize = 15,
+		TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-		FontFace = Theme.Fonts.ExtraBold,
+		FontFace = Theme.Fonts.Display,
 		LayoutOrder = 1,
 		ThemeBind = {
 			TextColor3 = "TextPrimary",
@@ -708,7 +742,7 @@ function Window.new(options: WindowOptions, library: any)
 		Name = "RestoreDock",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 16),
-		Size = UDim2.fromOffset(290, 44),
+		Size = UDim2.fromOffset(312, 46),
 		Visible = false,
 		ZIndex = 120,
 		ThemeBind = {
@@ -716,12 +750,25 @@ function Window.new(options: WindowOptions, library: any)
 		},
 		Parent = screenGui,
 	})
-	Utility.Corner(restoreDock, 12)
-	Utility.Stroke(restoreDock, "CardBorder", 1)
-	Utility.Padding(restoreDock, 0, 8, 0, 10)
+	Utility.Corner(restoreDock, 14)
+	local dockStroke = Utility.Stroke(restoreDock, "CardBorder", 1)
+	Utility.Padding(restoreDock, 0, 9, 0, 12)
+
+	local dockScale = Utility.Create("UIScale", {
+		Name = "DockScale",
+		Scale = 1,
+		Parent = restoreDock,
+	})
+
+	maid:GiveTask(restoreDock.MouseEnter:Connect(function()
+		Utility.Tween(dockStroke, { Color = Theme.Current.CardBorderHover }, Utility.TweenFast)
+	end))
+	maid:GiveTask(restoreDock.MouseLeave:Connect(function()
+		Utility.Tween(dockStroke, { Color = Theme.Current.CardBorder }, Utility.TweenFast)
+	end))
 
 	local dockLeft = Utility.Create("Frame", {
-		Size = UDim2.new(1, -180, 1, 0),
+		Size = UDim2.new(0, 104, 1, 0),
 		BackgroundTransparency = 1,
 		ZIndex = 121,
 		Parent = restoreDock,
@@ -787,34 +834,45 @@ function Window.new(options: WindowOptions, library: any)
 		Size = UDim2.new(1, if logoAsset then -34 else -30, 1, 0),
 		BackgroundTransparency = 1,
 		Text = titleText,
-		TextSize = 13,
+		TextSize = 12,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-		FontFace = Theme.Fonts.Bold,
+		FontFace = Theme.Fonts.Display,
 		LayoutOrder = 2,
 		ZIndex = 121,
 		ThemeBind = { TextColor3 = "TextPrimary" },
 		Parent = dockLeft,
 	})
 
+	-- Subtle hairline separator between brand and live telemetry
+	Utility.Create("Frame", {
+		Name = "DockDivider",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 106, 0.5, 0),
+		Size = UDim2.fromOffset(1, 18),
+		ZIndex = 121,
+		ThemeBind = { BackgroundColor3 = "Divider" },
+		Parent = restoreDock,
+	})
+
 	local dockPerformanceDot = Utility.Create("Frame", {
 		Name = "PerformanceDot",
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 116, 0.5, 0),
-		Size = UDim2.fromOffset(8, 8),
-		BackgroundColor3 = Color3.fromRGB(42, 147, 218),
+		Position = UDim2.new(0, 118, 0.5, 0),
+		Size = UDim2.fromOffset(7, 7),
+		BackgroundColor3 = Theme.Current.Success,
 		ZIndex = 121,
 		Parent = restoreDock,
 	})
 	Utility.Pill(dockPerformanceDot)
 	local dockPerformance = Utility.Create("TextLabel", {
 		Name = "Performance",
-		Position = UDim2.new(0, 130, 0, 0),
-		Size = UDim2.fromOffset(78, 44),
+		Position = UDim2.new(0, 131, 0, 0),
+		Size = UDim2.fromOffset(90, 46),
 		BackgroundTransparency = 1,
 		Text = "-- FPS · --ms",
-		TextSize = 10,
-		FontFace = Theme.Fonts.Medium,
+		TextSize = 11,
+		FontFace = Theme.Fonts.Mono,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		ThemeBind = { TextColor3 = "TextSecondary" },
 		ZIndex = 121,
@@ -825,7 +883,7 @@ function Window.new(options: WindowOptions, library: any)
 		Name = "RestoreBtn",
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, 0, 0.5, 0),
-		Size = UDim2.fromOffset(72, 28),
+		Size = UDim2.fromOffset(68, 30),
 		Text = "Open",
 		TextSize = 12,
 		FontFace = Theme.Fonts.Bold,
@@ -836,13 +894,19 @@ function Window.new(options: WindowOptions, library: any)
 		},
 		Parent = restoreDock,
 	})
-	Utility.Corner(restoreBtn, 7)
+	Utility.Corner(restoreBtn, 9)
 
 	maid:GiveTask(restoreBtn.MouseEnter:Connect(function()
 		Utility.Tween(restoreBtn, { BackgroundColor3 = Theme.Current.ButtonHover }, Utility.TweenFast)
 	end))
 	maid:GiveTask(restoreBtn.MouseLeave:Connect(function()
 		Utility.Tween(restoreBtn, { BackgroundColor3 = Theme.Current.ButtonBackground }, Utility.TweenFast)
+	end))
+	maid:GiveTask(restoreBtn.MouseButton1Down:Connect(function()
+		Utility.Tween(restoreBtn, { BackgroundColor3 = Theme.Current.ButtonActive }, Utility.TweenFast)
+	end))
+	maid:GiveTask(restoreBtn.MouseButton1Up:Connect(function()
+		Utility.Tween(restoreBtn, { BackgroundColor3 = Theme.Current.ButtonHover }, Utility.TweenFast)
 	end))
 
 	Utility.MakeDraggable(restoreDock, restoreDock, maid)
@@ -895,6 +959,8 @@ function Window.new(options: WindowOptions, library: any)
 		_badgeLabel = badgeLabel,
 		_dockTitle = dockTitle,
 		_restoreDock = restoreDock,
+		_dockScale = dockScale,
+		_mainScale = mainScale,
 		_sidebar = sidebar,
 		_sidebarExpandedWidth = sidebarExpandedWidth,
 		_sidebarCollapsed = false,
@@ -924,8 +990,12 @@ function Window.new(options: WindowOptions, library: any)
 		_visible = true,
 		_unlocked = true,
 		_destroyed = false,
-		_savedSize = defaultSize,
+		_savedSize = initialSize,
+		_desiredSize = defaultSize,
 		_savedPosition = UDim2.fromScale(0.5, 0.5),
+		_isTouchOnly = isTouchOnly,
+		_getDockTopY = getDockTopY,
+		_computeResponsiveSize = computeResponsiveSize,
 		_tabMaxWidth = opts.TabMaxWidth,
 		_library = library,
 		_logoLetter = logoLetter,
@@ -971,6 +1041,11 @@ function Window.new(options: WindowOptions, library: any)
 			end
 		end
 		dockPerformance.Text = string.format("%d FPS · %dms", fps, pingMs)
+		local dotColor = if fps >= 50 and pingMs <= 100
+			then Theme.Current.Success
+			elseif fps >= 30 and pingMs <= 180 then Theme.Current.Warning
+			else Theme.Current.Danger
+		Utility.Tween(dockPerformanceDot, { BackgroundColor3 = dotColor }, Utility.TweenSmooth)
 		sampledFrames = 0
 		sampleElapsed = 0
 	end))
@@ -996,11 +1071,73 @@ function Window.new(options: WindowOptions, library: any)
 	Utility.MakeDraggable(topBar, mainFrame, maid, onDragStart)
 	Utility.MakeDraggable(sidebarHeader, mainFrame, maid, onDragStart)
 
-	-- Resizing
-	Utility.MakeResizable(resizeBtn, mainFrame, minSize, maxSize, maid, function(newSize)
+	-- Resizing (adapts minimum size for compact screens)
+	local effectiveMinSize = Vector2.new(math.min(minSize.X, 340), math.min(minSize.Y, 280))
+	Utility.MakeResizable(resizeBtn, mainFrame, effectiveMinSize, maxSize, maid, function(newSize)
 		self._savedSize = UDim2.fromOffset(newSize.X, newSize.Y)
+		self._desiredSize = self._savedSize
 		self._maximized = false
 	end)
+
+	-- Live responsive viewport listener (handles mobile portrait/landscape rotation & small windows)
+	local function applyResponsiveViewport()
+		if self._destroyed then
+			return
+		end
+		local vp = getViewportSize()
+		local compactViewport = vp.X < 700 or vp.Y < 480
+
+		if self._maximized then
+			mainFrame.Size = UDim2.fromOffset(
+				math.round(vp.X * (if compactViewport then 0.96 else 0.92)),
+				math.round(vp.Y * (if compactViewport then 0.92 else 0.9))
+			)
+			mainFrame.Position = UDim2.fromScale(0.5, 0.5)
+		else
+			local fitted = computeResponsiveSize(self._desiredSize)
+			mainFrame.Size = fitted
+			self._savedSize = fitted
+			if compactViewport then
+				mainFrame.Position = UDim2.fromScale(0.5, 0.5)
+			end
+		end
+
+		-- Fit Restore Dock width & safe top offset for mobile topbar
+		local dockW = math.min(312, math.max(240, math.round(vp.X - 24)))
+		restoreDock.Size = UDim2.fromOffset(dockW, 46)
+		if self._minimized then
+			restoreDock.Position = UDim2.new(0.5, 0, 0, getDockTopY())
+		end
+
+		-- Hide resize corner on touch-only compact phones to avoid accidental drags
+		resizeBtn.Visible = not (isTouchOnly and compactViewport)
+
+		-- Auto-collapse sidebar on narrow screens so content has full room
+		if mainFrame.Size.X.Offset < 620 and not self._sidebarCollapsed then
+			self:SetSidebarCollapsed(true)
+		end
+	end
+
+	local vpConn: RBXScriptConnection? = nil
+	local function bindCameraViewport()
+		if vpConn then
+			vpConn:Disconnect()
+			vpConn = nil
+		end
+		local cam = workspace.CurrentCamera
+		if cam then
+			vpConn = cam:GetPropertyChangedSignal("ViewportSize"):Connect(applyResponsiveViewport)
+			maid:GiveTask(function()
+				if vpConn then
+					vpConn:Disconnect()
+					vpConn = nil
+				end
+			end)
+		end
+		applyResponsiveViewport()
+	end
+	maid:GiveTask(workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindCameraViewport))
+	bindCameraViewport()
 
 	-- Window controls
 	maid:GiveTask(closeBtn.MouseButton1Click:Connect(function()
@@ -1010,6 +1147,9 @@ function Window.new(options: WindowOptions, library: any)
 		end
 		if self.CloseBehavior == "Destroy" then
 			self:Destroy()
+		elseif isTouchOnly then
+			-- On mobile (no hardware ToggleKey), minimize to floating Restore Dock so user can always reopen
+			self:SetMinimized(true)
 		else
 			self:SetVisible(false)
 			local keyName = if self.ToggleKey then self.ToggleKey.Name else "Keybind"
@@ -1051,11 +1191,8 @@ function Window.new(options: WindowOptions, library: any)
 	end))
 
 	local function playEntrance()
-		mainFrame.Size = UDim2.fromOffset(
-			math.max(minSize.X, math.round(defaultSize.X.Offset * 0.96)),
-			math.max(minSize.Y, math.round(defaultSize.Y.Offset * 0.96))
-		)
-		Utility.Tween(mainFrame, { Size = defaultSize }, Utility.TweenBounce)
+		mainScale.Scale = 0.94
+		Utility.Tween(mainScale, { Scale = 1 }, Utility.TweenSpring)
 	end
 
 	-- Optional Key System Gate
@@ -1303,14 +1440,25 @@ function Window:SetMinimized(minimized: boolean)
 
 	if minimized then
 		self._tooltip:Hide()
-		self.MainFrame.Visible = false
+		Utility.Tween(self._mainScale, { Scale = 0.93 }, Utility.TweenExit)
+		task.delay(0.14, function()
+			if self._minimized and not self._destroyed then
+				self.MainFrame.Visible = false
+				self._mainScale.Scale = 1
+			end
+		end)
 		self._restoreDock.Visible = true
-		self._restoreDock.Position = UDim2.new(0.5, 0, 0, 6)
-		Utility.Tween(self._restoreDock, { Position = UDim2.new(0.5, 0, 0, 16) }, Utility.TweenSmooth)
+		local targetDockY = self._getDockTopY()
+		self._restoreDock.Position = UDim2.new(0.5, 0, 0, targetDockY - 18)
+		self._dockScale.Scale = 0.92
+		Utility.Tween(self._restoreDock, { Position = UDim2.new(0.5, 0, 0, targetDockY) }, Utility.TweenSpring)
+		Utility.Tween(self._dockScale, { Scale = 1 }, Utility.TweenSpring)
 	else
 		self._restoreDock.Visible = false
 		self.MainFrame.Visible = true
 		self._visible = true
+		self._mainScale.Scale = 0.94
+		Utility.Tween(self._mainScale, { Scale = 1 }, Utility.TweenSpring)
 	end
 end
 
@@ -1342,11 +1490,21 @@ end
 
 function Window:SetVisible(visible: boolean)
 	self._visible = visible
-	self.MainFrame.Visible = visible
-	if not visible then
+	if visible then
+		self.MainFrame.Visible = true
+		self._mainScale.Scale = 0.94
+		Utility.Tween(self._mainScale, { Scale = 1 }, Utility.TweenSpring)
+	else
 		self._restoreDock.Visible = false
 		self._minimized = false
 		self._tooltip:Hide()
+		Utility.Tween(self._mainScale, { Scale = 0.94 }, Utility.TweenExit)
+		task.delay(0.15, function()
+			if not self._visible and not self._destroyed then
+				self.MainFrame.Visible = false
+				self._mainScale.Scale = 1
+			end
+		end)
 	end
 end
 

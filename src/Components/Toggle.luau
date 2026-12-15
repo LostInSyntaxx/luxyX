@@ -193,7 +193,7 @@ function Toggle:SetValue(state: boolean, silent: boolean?)
 	Utility.Tween(self._knob, {
 		Position = UDim2.new(0, if newVal then 22 else 3, 0.5, 0),
 		BackgroundColor3 = if newVal then Theme.Current.ToggleKnobOn else Theme.Current.ToggleKnobOff,
-	}, Utility.TweenSmooth)
+	}, Utility.TweenSpring)
 
 	if not silent then
 		self.Changed:Fire(newVal)

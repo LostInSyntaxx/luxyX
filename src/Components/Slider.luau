@@ -47,8 +47,17 @@ function Slider.new(parent: Instance, options: SliderOptions, ctx: any, layoutOr
 		Parent = parent,
 	})
 	Utility.Corner(card, 9)
-	Utility.Stroke(card, "InsetBorder", 1)
-	Utility.Padding(card, 10, 13, 10, 13)
+	local cardStroke = Utility.Stroke(card, "InsetBorder", 1, 0.45)
+	Utility.Padding(card, 10, 12, 10, 12)
+
+	ctx.Maid:GiveTask(card.MouseEnter:Connect(function()
+		Utility.Tween(card, { BackgroundColor3 = Theme.Current.InsetHover }, Utility.TweenFast)
+		Utility.Tween(cardStroke, { Color = Theme.Current.CardBorderHover, Transparency = 0 }, Utility.TweenFast)
+	end))
+	ctx.Maid:GiveTask(card.MouseLeave:Connect(function()
+		Utility.Tween(card, { BackgroundColor3 = Theme.Current.InsetBackground }, Utility.TweenFast)
+		Utility.Tween(cardStroke, { Color = Theme.Current.InsetBorder, Transparency = 0.45 }, Utility.TweenFast)
+	end))
 
 	-- Top Header Row
 	local headerRow = Utility.Create("Frame", {
@@ -78,9 +87,9 @@ function Slider.new(parent: Instance, options: SliderOptions, ctx: any, layoutOr
 		AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundTransparency = 1,
 		Text = opts.Title or "Slider",
-		TextSize = 13,
+		TextSize = 12,
 		TextXAlignment = Enum.TextXAlignment.Left,
-		FontFace = Theme.Fonts.SemiBold,
+		FontFace = Theme.Fonts.Medium,
 		LayoutOrder = 1,
 		ThemeBind = {
 			TextColor3 = "TextPrimary",
@@ -194,7 +203,7 @@ function Slider.new(parent: Instance, options: SliderOptions, ctx: any, layoutOr
 			or input.UserInputType == Enum.UserInputType.Touch
 		then
 			dragging = true
-			Utility.Tween(knob, { Size = UDim2.fromOffset(16, 16) }, Utility.TweenFast)
+			Utility.Tween(knob, { Size = UDim2.fromOffset(17, 17) }, Utility.TweenSpring)
 			updateFromX(input.Position.X)
 		end
 	end))

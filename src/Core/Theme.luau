@@ -350,7 +350,7 @@ Theme.Presets = {
 -- Backwards compatibility alias
 Theme.Presets.Obsidian = Theme.Presets.Noir
 
--- Resolve modern crisp geometric sans-serif with safe fallback
+-- Resolve modern crisp font with safe fallback (Kanit for Thai+Latin UI, Michroma/Orbitron style for Display)
 local function resolveFont(family: string, weight: Enum.FontWeight, fallbackEnum: Enum.Font): Font
 	local ok, font = pcall(function()
 		return Font.new(family, weight, Enum.FontStyle.Normal)
@@ -361,14 +361,32 @@ local function resolveFont(family: string, weight: Enum.FontWeight, fallbackEnum
 	return Font.fromEnum(fallbackEnum)
 end
 
+local KANIT_FAMILY = "rbxassetid://12187373592"
+local DISPLAY_FAMILY = "rbxasset://fonts/families/Michroma.json"
+
 Theme.Fonts = {
-	Regular = resolveFont("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Regular, Enum.Font.Gotham),
-	Medium = resolveFont("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Medium, Enum.Font.GothamMedium),
-	SemiBold = resolveFont("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.SemiBold, Enum.Font.GothamBold),
-	Bold = resolveFont("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Bold, Enum.Font.GothamBold),
-	ExtraBold = resolveFont("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.ExtraBold, Enum.Font.GothamBlack),
+	Regular = resolveFont(KANIT_FAMILY, Enum.FontWeight.Regular, Enum.Font.Gotham),
+	Medium = resolveFont(KANIT_FAMILY, Enum.FontWeight.Medium, Enum.Font.GothamMedium),
+	SemiBold = resolveFont(KANIT_FAMILY, Enum.FontWeight.SemiBold, Enum.Font.GothamBold),
+	Bold = resolveFont(KANIT_FAMILY, Enum.FontWeight.Bold, Enum.Font.GothamBold),
+	ExtraBold = resolveFont(KANIT_FAMILY, Enum.FontWeight.ExtraBold, Enum.Font.GothamBlack),
+	Display = resolveFont(DISPLAY_FAMILY, Enum.FontWeight.Bold, Enum.Font.Michroma),
 	Mono = resolveFont("rbxasset://fonts/families/RobotoMono.json", Enum.FontWeight.Medium, Enum.Font.Code),
 }
+
+-- Optional helper to override UI or Display font family (e.g. custom Creator Store Orbitron rbxassetid://)
+function Theme.SetFonts(uiFamily: string?, displayFamily: string?)
+	if uiFamily and uiFamily ~= "" then
+		Theme.Fonts.Regular = resolveFont(uiFamily, Enum.FontWeight.Regular, Enum.Font.Gotham)
+		Theme.Fonts.Medium = resolveFont(uiFamily, Enum.FontWeight.Medium, Enum.Font.GothamMedium)
+		Theme.Fonts.SemiBold = resolveFont(uiFamily, Enum.FontWeight.SemiBold, Enum.Font.GothamBold)
+		Theme.Fonts.Bold = resolveFont(uiFamily, Enum.FontWeight.Bold, Enum.Font.GothamBold)
+		Theme.Fonts.ExtraBold = resolveFont(uiFamily, Enum.FontWeight.ExtraBold, Enum.Font.GothamBlack)
+	end
+	if displayFamily and displayFamily ~= "" then
+		Theme.Fonts.Display = resolveFont(displayFamily, Enum.FontWeight.Bold, Enum.Font.Michroma)
+	end
+end
 
 -- Active theme table (Noir #0A0A0A + #171717 + #FFFFFF white buttons by default)
 Theme.Current = table.clone(Theme.Presets.Noir) :: ThemePalette

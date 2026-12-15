@@ -13,9 +13,11 @@ local Theme = require(ROOT.Core.Theme)
 
 local Utility = {}
 
-Utility.TweenFast = TweenInfo.new(0.14, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
-Utility.TweenSmooth = TweenInfo.new(0.22, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
-Utility.TweenBounce = TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+Utility.TweenFast = TweenInfo.new(0.14, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+Utility.TweenSmooth = TweenInfo.new(0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+Utility.TweenBounce = TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+Utility.TweenSpring = TweenInfo.new(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+Utility.TweenExit = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 
 function Utility.Create(className: string, props: { [string]: any }?, children: { Instance }?): any
 	local inst = Instance.new(className)
