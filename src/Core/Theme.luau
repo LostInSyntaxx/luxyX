@@ -350,7 +350,7 @@ Theme.Presets = {
 -- Backwards compatibility alias
 Theme.Presets.Obsidian = Theme.Presets.Noir
 
--- Resolve modern crisp font with safe fallback (Kanit for Thai+Latin UI, Michroma/Orbitron style for Display)
+-- Resolve modern crisp native Roblox typography (BuilderSans + BuilderExtended + BuilderMono)
 local function resolveFont(family: string, weight: Enum.FontWeight, fallbackEnum: Enum.Font): Font
 	local ok, font = pcall(function()
 		return Font.new(family, weight, Enum.FontStyle.Normal)
@@ -361,30 +361,31 @@ local function resolveFont(family: string, weight: Enum.FontWeight, fallbackEnum
 	return Font.fromEnum(fallbackEnum)
 end
 
-local KANIT_FAMILY = "rbxassetid://12187373592"
-local DISPLAY_FAMILY = "rbxasset://fonts/families/Michroma.json"
+local UI_FAMILY = "rbxasset://fonts/families/BuilderSans.json"
+local DISPLAY_FAMILY = "rbxasset://fonts/families/BuilderExtended.json"
+local MONO_FAMILY = "rbxasset://fonts/families/BuilderMono.json"
 
 Theme.Fonts = {
-	Regular = resolveFont(KANIT_FAMILY, Enum.FontWeight.Regular, Enum.Font.Gotham),
-	Medium = resolveFont(KANIT_FAMILY, Enum.FontWeight.Medium, Enum.Font.GothamMedium),
-	SemiBold = resolveFont(KANIT_FAMILY, Enum.FontWeight.SemiBold, Enum.Font.GothamBold),
-	Bold = resolveFont(KANIT_FAMILY, Enum.FontWeight.Bold, Enum.Font.GothamBold),
-	ExtraBold = resolveFont(KANIT_FAMILY, Enum.FontWeight.ExtraBold, Enum.Font.GothamBlack),
-	Display = resolveFont(DISPLAY_FAMILY, Enum.FontWeight.Bold, Enum.Font.Michroma),
-	Mono = resolveFont("rbxasset://fonts/families/RobotoMono.json", Enum.FontWeight.Medium, Enum.Font.Code),
+	Regular = resolveFont(UI_FAMILY, Enum.FontWeight.Regular, Enum.Font.BuilderSans),
+	Medium = resolveFont(UI_FAMILY, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium),
+	SemiBold = resolveFont(UI_FAMILY, Enum.FontWeight.SemiBold, Enum.Font.BuilderSansBold),
+	Bold = resolveFont(UI_FAMILY, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold),
+	ExtraBold = resolveFont(UI_FAMILY, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold),
+	Display = resolveFont(DISPLAY_FAMILY, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold),
+	Mono = resolveFont(MONO_FAMILY, Enum.FontWeight.Medium, Enum.Font.RobotoMono),
 }
 
--- Optional helper to override UI or Display font family (e.g. custom Creator Store Orbitron rbxassetid://)
+-- Optional helper to override UI or Display font family (e.g. custom Creator Store rbxassetid://)
 function Theme.SetFonts(uiFamily: string?, displayFamily: string?)
 	if uiFamily and uiFamily ~= "" then
-		Theme.Fonts.Regular = resolveFont(uiFamily, Enum.FontWeight.Regular, Enum.Font.Gotham)
-		Theme.Fonts.Medium = resolveFont(uiFamily, Enum.FontWeight.Medium, Enum.Font.GothamMedium)
-		Theme.Fonts.SemiBold = resolveFont(uiFamily, Enum.FontWeight.SemiBold, Enum.Font.GothamBold)
-		Theme.Fonts.Bold = resolveFont(uiFamily, Enum.FontWeight.Bold, Enum.Font.GothamBold)
-		Theme.Fonts.ExtraBold = resolveFont(uiFamily, Enum.FontWeight.ExtraBold, Enum.Font.GothamBlack)
+		Theme.Fonts.Regular = resolveFont(uiFamily, Enum.FontWeight.Regular, Enum.Font.BuilderSans)
+		Theme.Fonts.Medium = resolveFont(uiFamily, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
+		Theme.Fonts.SemiBold = resolveFont(uiFamily, Enum.FontWeight.SemiBold, Enum.Font.BuilderSansBold)
+		Theme.Fonts.Bold = resolveFont(uiFamily, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
+		Theme.Fonts.ExtraBold = resolveFont(uiFamily, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
 	end
 	if displayFamily and displayFamily ~= "" then
-		Theme.Fonts.Display = resolveFont(displayFamily, Enum.FontWeight.Bold, Enum.Font.Michroma)
+		Theme.Fonts.Display = resolveFont(displayFamily, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
 	end
 end
 
