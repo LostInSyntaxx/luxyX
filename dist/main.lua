@@ -8175,7 +8175,7 @@ __modules["Layout/Window"] = function()
 			Name = "RestoreDock",
 			AnchorPoint = Vector2.new(0.5, 0),
 			Position = UDim2.new(0.5, 0, 0, 16),
-			Size = UDim2.fromOffset(430, 44),
+			Size = UDim2.fromOffset(290, 44),
 			Visible = false,
 			ZIndex = 120,
 			ThemeBind = {
@@ -8188,7 +8188,7 @@ __modules["Layout/Window"] = function()
 		Utility.Padding(restoreDock, 0, 8, 0, 10)
 
 		local dockLeft = Utility.Create("Frame", {
-			Size = UDim2.new(1, -230, 1, 0),
+			Size = UDim2.new(1, -180, 1, 0),
 			BackgroundTransparency = 1,
 			ZIndex = 121,
 			Parent = restoreDock,
@@ -8251,7 +8251,7 @@ __modules["Layout/Window"] = function()
 		end
 
 		local dockTitle = Utility.Create("TextLabel", {
-			Size = UDim2.new(1, if logoAsset then -42 else -38, 1, 0),
+			Size = UDim2.new(1, if logoAsset then -34 else -30, 1, 0),
 			BackgroundTransparency = 1,
 			Text = titleText,
 			TextSize = 13,
@@ -8267,8 +8267,8 @@ __modules["Layout/Window"] = function()
 		local dockPerformanceDot = Utility.Create("Frame", {
 			Name = "PerformanceDot",
 			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 210, 0.5, 0),
-			Size = UDim2.fromOffset(10, 10),
+			Position = UDim2.new(0, 116, 0.5, 0),
+			Size = UDim2.fromOffset(8, 8),
 			BackgroundColor3 = Color3.fromRGB(42, 147, 218),
 			ZIndex = 121,
 			Parent = restoreDock,
@@ -8276,12 +8276,11 @@ __modules["Layout/Window"] = function()
 		Utility.Pill(dockPerformanceDot)
 		local dockPerformance = Utility.Create("TextLabel", {
 			Name = "Performance",
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(0, 228, 0, 0),
-			Size = UDim2.fromOffset(120, 44),
+			Position = UDim2.new(0, 130, 0, 0),
+			Size = UDim2.fromOffset(78, 44),
 			BackgroundTransparency = 1,
 			Text = "-- FPS · --ms",
-			TextSize = 12,
+			TextSize = 10,
 			FontFace = Theme.Fonts.Medium,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			ThemeBind = { TextColor3 = "TextSecondary" },
