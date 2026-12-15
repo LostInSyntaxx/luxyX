@@ -708,18 +708,20 @@ function Window.new(options: WindowOptions, library: any)
 		Name = "RestoreDock",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 16),
-		Size = UDim2.fromOffset(500, 60),
+		Size = UDim2.fromOffset(430, 44),
 		Visible = false,
 		ZIndex = 120,
-		BackgroundColor3 = Color3.fromRGB(5, 6, 8),
+		ThemeBind = {
+			BackgroundColor3 = "Surface",
+		},
 		Parent = screenGui,
 	})
-	Utility.Corner(restoreDock, 18)
-	Utility.Stroke(restoreDock, Color3.fromRGB(72, 75, 83), 1, 0.22)
-	Utility.Padding(restoreDock, 0, 20, 0, 20)
+	Utility.Corner(restoreDock, 12)
+	Utility.Stroke(restoreDock, "CardBorder", 1)
+	Utility.Padding(restoreDock, 0, 8, 0, 10)
 
 	local dockLeft = Utility.Create("Frame", {
-		Size = UDim2.new(0.56, -8, 1, 0),
+		Size = UDim2.new(1, -230, 1, 0),
 		BackgroundTransparency = 1,
 		ZIndex = 121,
 		Parent = restoreDock,
@@ -785,21 +787,21 @@ function Window.new(options: WindowOptions, library: any)
 		Size = UDim2.new(1, if logoAsset then -42 else -38, 1, 0),
 		BackgroundTransparency = 1,
 		Text = titleText,
-		TextSize = 17,
+		TextSize = 13,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-		FontFace = Theme.Fonts.ExtraBold,
+		FontFace = Theme.Fonts.Bold,
 		LayoutOrder = 2,
 		ZIndex = 121,
-		TextColor3 = Color3.fromRGB(238, 239, 242),
+		ThemeBind = { TextColor3 = "TextPrimary" },
 		Parent = dockLeft,
 	})
 
 	local dockPerformanceDot = Utility.Create("Frame", {
 		Name = "PerformanceDot",
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0.59, 0, 0.5, 0),
-		Size = UDim2.fromOffset(15, 15),
+		Position = UDim2.new(0, 210, 0.5, 0),
+		Size = UDim2.fromOffset(10, 10),
 		BackgroundColor3 = Color3.fromRGB(42, 147, 218),
 		ZIndex = 121,
 		Parent = restoreDock,
@@ -808,28 +810,41 @@ function Window.new(options: WindowOptions, library: any)
 	local dockPerformance = Utility.Create("TextLabel", {
 		Name = "Performance",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -20, 0, 0),
-		Size = UDim2.new(0.39, -26, 1, 0),
+		Position = UDim2.new(0, 228, 0, 0),
+		Size = UDim2.fromOffset(120, 44),
 		BackgroundTransparency = 1,
 		Text = "-- FPS · --ms",
-		TextSize = 16,
+		TextSize = 12,
 		FontFace = Theme.Fonts.Medium,
 		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = Color3.fromRGB(177, 180, 187),
+		ThemeBind = { TextColor3 = "TextSecondary" },
 		ZIndex = 121,
 		Parent = restoreDock,
 	})
 
 	local restoreBtn = Utility.Create("TextButton", {
 		Name = "RestoreBtn",
-		Position = UDim2.fromScale(0, 0),
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		Text = "",
-		AutoButtonColor = false,
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, 0, 0.5, 0),
+		Size = UDim2.fromOffset(72, 28),
+		Text = "Open",
+		TextSize = 12,
+		FontFace = Theme.Fonts.Bold,
 		ZIndex = 122,
+		ThemeBind = {
+			BackgroundColor3 = "ButtonBackground",
+			TextColor3 = "ButtonText",
+		},
 		Parent = restoreDock,
 	})
+	Utility.Corner(restoreBtn, 7)
+
+	maid:GiveTask(restoreBtn.MouseEnter:Connect(function()
+		Utility.Tween(restoreBtn, { BackgroundColor3 = Theme.Current.ButtonHover }, Utility.TweenFast)
+	end))
+	maid:GiveTask(restoreBtn.MouseLeave:Connect(function()
+		Utility.Tween(restoreBtn, { BackgroundColor3 = Theme.Current.ButtonBackground }, Utility.TweenFast)
+	end))
 
 	Utility.MakeDraggable(restoreDock, restoreDock, maid)
 

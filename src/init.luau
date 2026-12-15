@@ -21,7 +21,6 @@ local Utility = require(ROOT.Core.Utility)
 local Icons = require(ROOT.Core.Icons)
 local KeySystem = require(ROOT.Overlays.KeySystem)
 local Window = require(ROOT.Layout.Window)
-local StatusBar = require(ROOT.Overlays.StatusBar)
 
 local luxyX = {}
 luxyX.Version = "2.0.0"
@@ -37,10 +36,6 @@ function luxyX:CreateWindow(options: Window.WindowOptions?)
 	local win = Window.new(options or {}, self)
 	table.insert(self._windows, win)
 	return win
-end
-
-function luxyX:CreateStatusBar(options: StatusBar.StatusBarOptions?)
-	return StatusBar.new(options)
 end
 
 function luxyX:SetTheme(themeOrName: string | { [string]: Color3 })

@@ -22,16 +22,6 @@ A modern, monochrome open-source **Roblox Luau UI Library** with zero external a
   loadstring(game:HttpGet('https://raw.githubusercontent.com/LostInSyntaxx/luxyX/refs/heads/main/main_example.lua'))()
   ```
 
-### Floating status bar
-
-The minimized window restore bar reuses the window's existing logo and title, with live FPS/ping values:
-
-```lua
-local Window = luxyX:CreateWindow()
-```
-
-Minimize the window to show the bar; click anywhere on it to restore the window. The FPS and ping values update while it is minimized.
-
 ## License
 
 Released under the [MIT License](LICENSE).
